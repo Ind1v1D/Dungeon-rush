@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee75f23da6be6944ea762fb8317ab16b, type: 3}
+  m_Name: ED_ForgeSentinel
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonRush.Enemies.EnemyData
+  displayName: Forge Sentinel
+  maxHealth: 110
+  moveSpeed: 1.9
+  turnSpeed: 420
+  emberReward: 20
+  detectRange: 9
+  loseRange: 15
+  attackRange: 2.2
+  damage: 20
+  attackReach: 1.4
+  attackRadius: 1.2
+  knockback: 6
+  telegraphTime: 0.8
+  activeTime: 0.12
+  recoverTime: 1.2
+  lungeSpeed: 5
+  attackCooldown: 0.5
+  hurtStunTime: 0.3
+  staggeredByLightHits: 0
+  knockbackResistance: 0.8
+  specialRange: 3
+  specialSpeed: 14
+  specialDamage: 15
+  preferredDistance: 7
+  blockAngle: 160
+  telegraphColor: {r: 1, g: 0.35, b: 0.1, a: 1}

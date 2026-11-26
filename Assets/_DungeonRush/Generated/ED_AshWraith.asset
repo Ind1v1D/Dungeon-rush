@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee75f23da6be6944ea762fb8317ab16b, type: 3}
+  m_Name: ED_AshWraith
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonRush.Enemies.EnemyData
+  displayName: Ash Wraith
+  maxHealth: 40
+  moveSpeed: 3.2
+  turnSpeed: 420
+  emberReward: 12
+  detectRange: 14
+  loseRange: 22
+  attackRange: 12
+  damage: 14
+  attackReach: 1.2
+  attackRadius: 1.1
+  knockback: 6
+  telegraphTime: 0.7
+  activeTime: 0.05
+  recoverTime: 0.8
+  lungeSpeed: 4
+  attackCooldown: 1.6
+  hurtStunTime: 0.3
+  staggeredByLightHits: 1
+  knockbackResistance: 0
+  specialRange: 3
+  specialSpeed: 7
+  specialDamage: 15
+  preferredDistance: 7
+  blockAngle: 120
+  telegraphColor: {r: 1, g: 0.35, b: 0.1, a: 1}

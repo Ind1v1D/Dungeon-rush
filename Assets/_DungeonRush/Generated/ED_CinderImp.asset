@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee75f23da6be6944ea762fb8317ab16b, type: 3}
+  m_Name: ED_CinderImp
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonRush.Enemies.EnemyData
+  displayName: Cinder Imp
+  maxHealth: 14
+  moveSpeed: 4.2
+  turnSpeed: 420
+  emberReward: 3
+  detectRange: 12
+  loseRange: 18
+  attackRange: 1.3
+  damage: 6
+  attackReach: 1.2
+  attackRadius: 1.1
+  knockback: 3
+  telegraphTime: 0.35
+  activeTime: 0.1
+  recoverTime: 0.5
+  lungeSpeed: 6
+  attackCooldown: 0.5
+  hurtStunTime: 0.3
+  staggeredByLightHits: 1
+  knockbackResistance: 0
+  specialRange: 1.8
+  specialSpeed: 14
+  specialDamage: 12
+  preferredDistance: 7
+  blockAngle: 120
+  telegraphColor: {r: 1, g: 0.35, b: 0.1, a: 1}

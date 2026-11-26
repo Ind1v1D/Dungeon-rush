@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_DungeonRush/Scenes/MainMenu.unity
+    guid: 6035b97a5949d1c478c04067a3d545e3
+  - enabled: 1
+    path: Assets/_DungeonRush/Scenes/Act1_Crownhall.unity
+    guid: 7e2a92685624d5a42a74826752fcdec4
+  - enabled: 1
+    path: Assets/_DungeonRush/Scenes/Act2_Forge.unity
+    guid: 5d12e7517da29584eaef3bf349157af4
+  - enabled: 1
+    path: Assets/_DungeonRush/Scenes/Act3_Throne.unity
+    guid: 342e060a85038d04f8ec725e7bed183b
+  - enabled: 1
+    path: Assets/_DungeonRush/Scenes/Credits.unity
+    guid: ef13821cdfa36f04799e9495cc1b2650
+  - enabled: 0
+    path: Assets/_DungeonRush/Scenes/Sandbox.unity
+    guid: dc778664aaaf3224c94e1ee74c3cce5b
+  - enabled: 0
+    path: Assets/_DungeonRush/Scenes/Prototype_Crownhall.unity
+    guid: 07ed97b62d5e0c647b23450ad1c96c59
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

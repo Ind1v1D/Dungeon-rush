@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee75f23da6be6944ea762fb8317ab16b, type: 3}
+  m_Name: ED_FrostCrawler
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonRush.Enemies.EnemyData
+  displayName: Frost Crawler
+  maxHealth: 45
+  moveSpeed: 2.2
+  turnSpeed: 420
+  emberReward: 8
+  detectRange: 11
+  loseRange: 16
+  attackRange: 7
+  damage: 18
+  attackReach: 1.2
+  attackRadius: 1.1
+  knockback: 10
+  telegraphTime: 0.8
+  activeTime: 0.55
+  recoverTime: 1.4
+  lungeSpeed: 4
+  attackCooldown: 0.8
+  hurtStunTime: 0.3
+  staggeredByLightHits: 1
+  knockbackResistance: 0
+  specialRange: 3
+  specialSpeed: 14
+  specialDamage: 15
+  preferredDistance: 7
+  blockAngle: 120
+  telegraphColor: {r: 0.85, g: 0.95, b: 1, a: 1}

@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e16fbb56c425d24e9ade309e892885a, type: 3}
+  m_Name: GameAssets
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonRush.Systems.GameAssets
+  materials:
+  - name: Fire
+    material: {fileID: 2100000, guid: 740f2d2429035584ea85355d71be5e04, type: 2}
+  - name: EnemyFire
+    material: {fileID: 2100000, guid: c2d6bf2ef0aa5614c9202895e76fe4b9, type: 2}
+  - name: Orb
+    material: {fileID: 2100000, guid: 9fa099e0d6645154f922250398812e91, type: 2}
+  - name: Arrow
+    material: {fileID: 2100000, guid: 8398aea9578114649bb0e26c5c2dbe55, type: 2}
+  - name: ArrowCharged
+    material: {fileID: 2100000, guid: 948da7b7f3066dc4d96796397a66b84d, type: 2}
+  - name: Telegraph
+    material: {fileID: 2100000, guid: 27c596007c8fb8b4eb23fedab439809a, type: 2}
+  - name: TelegraphDim
+    material: {fileID: 2100000, guid: 0acdcf11c8e2938419ab34bf11a372bf, type: 2}
+  - name: Lava
+    material: {fileID: 2100000, guid: b49beb83311c4ec49a29ba42ea29046c, type: 2}
+  - name: VentIdle
+    material: {fileID: 2100000, guid: 06214bd77e8470948a07ea8a7a23d0d2, type: 2}
+  - name: VentWarn
+    material: {fileID: 2100000, guid: b41282c94cc2b874e99e25954debe70f, type: 2}
+  - name: Ember
+    material: {fileID: 2100000, guid: 9092eb2e779750c4ba8edf00bc21c8ba, type: 2}
+  - name: Parry
+    material: {fileID: 2100000, guid: 1e5fc3eec4b2972498c9374fed7151ae, type: 2}
+  - name: SwitchOn
+    material: {fileID: 2100000, guid: 3a7c7e980be38d746921418d1b4d6e04, type: 2}
+  - name: Coin
+    material: {fileID: 2100000, guid: e852e4d7f27a7c244be86e520b17eb49, type: 2}
+  particleMaterial: {fileID: 2100000, guid: afb09746246bebe4eb9bce018f6cb7c2, type: 2}
+  ghostMaterial: {fileID: 2100000, guid: e74611bfec1026941a63dd74d463da24, type: 2}
+  particleAdditiveMaterial: {fileID: 2100000, guid: 4034ff978260dcf4fa315f04c3500e7b, type: 2}
+  coinPrefab: {fileID: -449944962115791308, guid: 2a103350a648af7479200cfafe2f7690, type: 3}
+  uiPanel: {fileID: 21300000, guid: 273ac0a5ff515f44584bb0b8513a27d3, type: 3}
+  uiFrame: {fileID: 21300000, guid: 8870a49e105a8924bb1fdc08af3473bc, type: 3}
+  uiSlot: {fileID: 21300000, guid: 3c258d1b19bd0f547b80ef27477d186a, type: 3}
+  uiDivider: {fileID: 21300000, guid: 843830019facff14c8a638ad27d43a08, type: 3}

@@ -1,0 +1,48 @@
+DUNGEON RUSH — CREDITS
+======================
+
+A game by Assylzhan & Yerdaulet.
+
+Third-party assets
+------------------
+All third-party art below is CC0 (public domain). Credit is not required, but we give it gladly.
+
+KayKit - Dungeon Remastered 1.0          by Kay Lousberg  (www.kaylousberg.com)
+  https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0      License: CC0 1.0
+KayKit - Character Pack: Adventurers 1.0 by Kay Lousberg
+  https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0  License: CC0 1.0
+KayKit - Character Pack: Skeletons 1.0   by Kay Lousberg
+  https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0   License: CC0 1.0
+KayKit - Furniture Bits 1.0              by Kay Lousberg
+  https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0          License: CC0 1.0
+KayKit - Halloween Bits 1.0              by Kay Lousberg
+  https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0          License: CC0 1.0
+
+License files are kept next to the assets in Assets/ThirdParty/KayKit/.
+
+Kenney - Survival Kit (campfire pit, logs, rocks, anvil)     by Kenney  (www.kenney.nl)  License: CC0 1.0
+Kenney - Graveyard Kit (fire baskets, iron bars, candles,
+         lanterns, altar stone)                               by Kenney                   License: CC0 1.0
+Kenney - Castle Kit (stone stairs, spare pieces)              by Kenney                   License: CC0 1.0
+Kenney - Mini Dungeon (coin used for ember drops)             by Kenney                   License: CC0 1.0
+Kenney - Fantasy UI Borders (HUD and menu frames)             by Kenney                   License: CC0 1.0
+  https://kenney.nl/assets  — license files are kept in Assets/ThirdParty/Kenney/<kit>/.
+
+Unity packages
+--------------
+Unity glTFast (com.unity.cloud.gltfast) — imports the KayKit glTF/GLB models.
+Universal Render Pipeline, Input System, uGUI — Unity Technologies.
+
+Sound and music
+---------------
+Most sound effects and music are synthesised in code (Scripts/Audio/AudioManager.cs).
+Recorded clips in Assets/_DungeonRush/Resources/Audio replace them by name (all CC0):
+  Boss music  "Epic Boss Battle [Seamlessly Looping]" by Juhani Junkala
+              https://opengameart.org/content/boss-battle-music
+  Fireball    "JM FX Fireball 01" by Julien Matthey      https://opengameart.org/content/fireball-1
+  Bow shot    "Bow" + "swish_3" by artisticdude           https://opengameart.org/content/battle-sound-effects
+  Bow draw    Tinysized SFX by Jan Schupke                https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+  Bow creak   RPG Audio by Kenney                         https://kenney.nl/assets/rpg-audio
+  Fire impact, ignite, brazier, coins, roar: "80 CC0 RPG SFX" by rubberduck
+              https://opengameart.org/content/80-cc0-rpg-sfx
+  Full list: Assets/_DungeonRush/Resources/Audio/CREDITS.txt

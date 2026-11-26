@@ -1,0 +1,86 @@
+using UnityEngine;
+using DungeonRush.Audio;
+using DungeonRush.Cameras;
+using DungeonRush.Combat;
+using DungeonRush.Core;
+
+namespace DungeonRush.Player
+{
+    /// <summary>
+    /// The Staff (Act II, Slag Gate). LMB: fireball that explodes and lights braziers.
+    /// RMB: Ember Nova, an area blast around Kael on a cooldown (the answer to Cinder Imp swarms).
+    /// </summary>
+    [RequireComponent(typeof(PlayerController))]
+    public class StaffWeapon : MonoBehaviour
+    {
+        public float fireballDamage = 16f;
+        public float fireballSpeed = 18f;
+        public float fireballCooldown = 0.5f;
+        public float fireballStamina = 8f;
+
+        public float novaDamage = 24f;
+        public float novaRadius = 4.2f;
+        public float novaCooldown = 5f;
+        public float novaStamina = 20f;
+
+        public float NovaCooldownNormalized => Mathf.Clamp01((novaReadyAt - Time.time) / novaCooldown);
+
+        private PlayerController player;
+        private PlayerStamina stamina;
+        private PlayerStats stats;
+        private WeaponSwitcher switcher;
+        private float fireReadyAt;
+        private float novaReadyAt;
+
+        private void Awake()
+        {
+            player = GetComponent<PlayerController>();
+            stamina = GetComponent<PlayerStamina>();
+            stats = GetComponent<PlayerStats>();
+            switcher = GetComponent<WeaponSwitcher>();
+        }
+
+        private void Update()
+        {
+            if (switcher == null || switcher.Current != WeaponType.Staff) return;
+            if (player.IsDead || player.IsBusy) return;
+            PlayerInputReader inputs = player.Inputs;
+            float mult = stats != null ? stats.DamageMultiplier : 1f;
+
+            if (inputs.HeavyPressed)
+            {
+                if (Time.time < novaReadyAt)
+                {
+                    UI.HudMessages.Toast("Ember Nova is recharging.", 0.8f);
+                    return;
+                }
+                if (!stamina.TryUse(novaStamina)) return;
+                novaReadyAt = Time.time + novaCooldown;
+                player.LockActions(0.35f, 0f);
+                CombatUtil.AreaDamage(transform.position + Vector3.up, novaRadius, novaDamage * mult, gameObject, Team.Player, 11f, false, DamageKind.Fire);
+                foreach (Collider c in Physics.OverlapSphere(transform.position, novaRadius, ~0, QueryTriggerInteraction.Collide))
+                    if (c.GetComponentInParent<IIgnitable>() is IIgnitable ig) ig.Ignite();
+                Vfx.Ring(transform.position, new Color(1f, 0.55f, 0.15f), novaRadius, 60, 0.3f);
+                Vfx.Burst(transform.position + Vector3.up, new Color(1f, 0.7f, 0.3f), 30, 6f);
+                IsoCameraFollow.Shake(0.3f, 0.2f);
+                HitStop.Do(0.05f);
+                AudioManager.Play(Sfx.Nova);
+                if (player.anim != null) player.anim.Action("Nova", 0.5f, 1.6f);
+                return;
+            }
+
+            if (inputs.AttackPressed && Time.time >= fireReadyAt)
+            {
+                if (!stamina.TryUse(fireballStamina)) return;
+                fireReadyAt = Time.time + fireballCooldown;
+                player.SnapFace(player.AimDirection);
+                Vector3 origin = transform.position + Vector3.up * 1.1f + player.AimDirection * 0.8f;
+                Projectile.Spawn(Projectile.Style.Fireball, origin, player.AimDirection, gameObject, fireballDamage * mult, fireballSpeed);
+                player.LockActions(0.15f, 0.5f);
+                FireFx.MuzzleFlare(origin, player.AimDirection);
+                AudioManager.Play(Sfx.Fireball, 0.9f, 0.1f);
+                if (player.anim != null) player.anim.Action("Cast", 0.35f, 2.2f);
+            }
+        }
+    }
+}

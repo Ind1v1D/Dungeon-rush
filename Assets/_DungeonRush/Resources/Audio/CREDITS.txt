@@ -1,0 +1,10 @@
+Audio in this folder (all CC0 / public domain unless noted). Files here replace the synthesised
+sounds in AudioManager by name (Sfx enum / "Music_" + Music enum).
+
+Music_Boss.wav      "Epic Boss Battle [Seamlessly Looping]" by Juhani Junkala  - CC0 - https://opengameart.org/content/boss-battle-music
+Fireball.wav        "JM FX Fireball 01" by Julien Matthey                     - CC0 - https://opengameart.org/content/fireball-1
+BowShot.wav         "Bow" + "swish_3" by artisticdude (mixed)                 - CC0 - https://opengameart.org/content/battle-sound-effects
+BowDraw.wav         "arrow-grab-from-quiver-01" (Tinysized SFX) by Jan Schupke - CC0 - https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+BowCreak.ogg        "creak1" from RPG Audio by Kenney                         - CC0 - https://kenney.nl/assets/rpg-audio
+FireballImpact.ogg, Brazier.ogg, Ignite.ogg, Embers.ogg, CoinDrop.ogg, Roar.ogg
+                    from "80 CC0 RPG SFX" by rubberduck                        - CC0 - https://opengameart.org/content/80-cc0-rpg-sfx
