@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using DungeonRush.Audio;
+using DungeonRush.Combat;
 using DungeonRush.Systems;
 
 namespace DungeonRush.Player
@@ -22,11 +24,26 @@ namespace DungeonRush.Player
         public event Action<WeaponType> Changed;
 
         private PlayerController player;
+        private GameObject shieldVisual;
         private float scrollAccumulator;
+        private Coroutine switchAnimation;
+        private Transform animatedVisual;
+        private Vector3 switchRestScale, switchRestPosition;
+        private Quaternion switchRestRotation;
 
         private void Awake()
         {
             player = GetComponent<PlayerController>();
+            Animator characterAnimator = player.GetComponentInChildren<Animator>(true);
+            if (characterAnimator != null)
+            {
+                foreach (Transform child in characterAnimator.GetComponentsInChildren<Transform>(true))
+                {
+                    if (child.name != "Round_Shield") continue;
+                    shieldVisual = child.gameObject;
+                    break;
+                }
+            }
         }
 
         private void Start() => ApplyVisuals();
@@ -69,9 +86,18 @@ namespace DungeonRush.Player
         public void Equip(WeaponType w, bool silent = false)
         {
             if (!Owns(w) || w == Current) return;
+            RestoreSwitchVisual();
             Current = w;
             BroadcastMessage("OnWeaponSwapped", SendMessageOptions.DontRequireReceiver);
             ApplyVisuals();
+            if (player.anim != null) player.anim.Action("Cast", 0.36f, 1.45f);
+            Vfx.Burst(transform.position + Vector3.up * 0.9f, new Color(1f, 0.68f, 0.25f), 10, 2.2f, 0.1f, 0.32f);
+            GameObject equippedVisual = VisualFor(Current);
+            if (equippedVisual != null)
+            {
+                if (switchAnimation != null) StopCoroutine(switchAnimation);
+                switchAnimation = StartCoroutine(SwitchVisual(equippedVisual.transform));
+            }
             if (!silent)
             {
                 TutorialTracker.Mark(TutorialAction.Swap);
@@ -85,6 +111,65 @@ namespace DungeonRush.Player
             if (swordVisual != null) swordVisual.SetActive(Current == WeaponType.Sword);
             if (bowVisual != null) bowVisual.SetActive(Current == WeaponType.Bow);
             if (staffVisual != null) staffVisual.SetActive(Current == WeaponType.Staff);
+            if (shieldVisual != null) shieldVisual.SetActive(Current == WeaponType.Sword);
+        }
+
+        private GameObject VisualFor(WeaponType weapon)
+        {
+            switch (weapon)
+            {
+                case WeaponType.Sword: return swordVisual;
+                case WeaponType.Bow: return bowVisual;
+                default: return staffVisual;
+            }
+        }
+
+        private IEnumerator SwitchVisual(Transform visual)
+        {
+            animatedVisual = visual;
+            switchRestScale = visual.localScale;
+            switchRestPosition = visual.localPosition;
+            switchRestRotation = visual.localRotation;
+            Vector3 startPosition = switchRestPosition + Vector3.up * 0.18f;
+            Quaternion startRotation = switchRestRotation * Quaternion.Euler(0f, 0f, 65f);
+            visual.localScale = switchRestScale * 0.35f;
+            visual.localPosition = startPosition;
+            visual.localRotation = startRotation;
+
+            const float duration = 0.24f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float eased = 1f - Mathf.Pow(1f - t, 3f);
+                visual.localScale = Vector3.Lerp(switchRestScale * 0.35f, switchRestScale, eased);
+                visual.localPosition = Vector3.Lerp(startPosition, switchRestPosition, eased);
+                visual.localRotation = Quaternion.Slerp(startRotation, switchRestRotation, eased);
+                yield return null;
+            }
+
+            visual.localScale = switchRestScale;
+            visual.localPosition = switchRestPosition;
+            visual.localRotation = switchRestRotation;
+            animatedVisual = null;
+            switchAnimation = null;
+        }
+
+        private void RestoreSwitchVisual()
+        {
+            if (switchAnimation != null)
+            {
+                StopCoroutine(switchAnimation);
+                switchAnimation = null;
+            }
+            if (animatedVisual != null)
+            {
+                animatedVisual.localScale = switchRestScale;
+                animatedVisual.localPosition = switchRestPosition;
+                animatedVisual.localRotation = switchRestRotation;
+                animatedVisual = null;
+            }
         }
     }
 }

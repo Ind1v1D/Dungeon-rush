@@ -19,6 +19,9 @@ namespace DungeonRush.Player
         public float chargeTime = 0.8f;
         public float chargeStaminaCost = 15f;
         public float drawMoveMultiplier = 0.45f;
+        public float aimBowHeightOffset = 0.2f;
+        public float aimBowForwardOffset = 0.28f;
+        public float shotPoseDuration = 0.3f;
 
         public bool IsCharging { get; private set; }
         public float Charge01 => IsCharging ? Mathf.Clamp01((Time.time - chargeStart) / chargeTime) : 0f;
@@ -29,8 +32,13 @@ namespace DungeonRush.Player
         private WeaponSwitcher switcher;
         private float readyAt;
         private float chargeStart;
+        private float bowPoseUntil;
         private bool chargeCuePlayed;
         private float creakAt;
+        private Quaternion bowRestLocalRotation;
+        private Vector3 bowRestLocalPosition;
+        private bool bowRotationCaptured;
+        private bool bowAimRotationApplied;
 
         private void Awake()
         {
@@ -38,12 +46,46 @@ namespace DungeonRush.Player
             stamina = GetComponent<PlayerStamina>();
             stats = GetComponent<PlayerStats>();
             switcher = GetComponent<WeaponSwitcher>();
+            if (switcher != null && switcher.bowVisual != null)
+            {
+                bowRestLocalRotation = switcher.bowVisual.transform.localRotation;
+                bowRestLocalPosition = switcher.bowVisual.transform.localPosition;
+                bowRotationCaptured = true;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!bowRotationCaptured || switcher == null || switcher.bowVisual == null) return;
+            Transform bow = switcher.bowVisual.transform;
+            bool aiming = switcher.Current == WeaponType.Bow && (IsCharging || Time.time < bowPoseUntil);
+            if (aiming)
+            {
+                Vector3 aim = player.AimDirection;
+                aim.y = 0f;
+                if (aim.sqrMagnitude > 0.001f)
+                {
+                    aim.Normalize();
+                    Vector3 handPosition = bow.parent != null
+                        ? bow.parent.TransformPoint(bowRestLocalPosition)
+                        : bow.position;
+                    bow.position = handPosition + Vector3.up * aimBowHeightOffset + aim * aimBowForwardOffset;
+                    bow.rotation = Quaternion.LookRotation(aim, Vector3.up);
+                    bowAimRotationApplied = true;
+                }
+            }
+            else if (bowAimRotationApplied)
+            {
+                bow.localPosition = bowRestLocalPosition;
+                bow.localRotation = bowRestLocalRotation;
+                bowAimRotationApplied = false;
+            }
         }
 
         private void Update()
         {
             bool equipped = switcher != null && switcher.Current == WeaponType.Bow;
-            if (!equipped || player.IsDead || player.IsRolling || player.IsDashing)
+            if (!equipped || player.IsDead || player.IsRolling || player.IsDashing || PlayerInputReader.Blocked)
             {
                 StopCharging();
                 return;
@@ -53,6 +95,7 @@ namespace DungeonRush.Player
             if (IsCharging)
             {
                 player.SnapFace(player.AimDirection);
+                if (player.anim != null) player.anim.MaintainAction("Aim", 0.2f, 1f);
                 if (creakAt > 0f && Time.time >= creakAt)
                 {
                     creakAt = 0f;
@@ -85,7 +128,7 @@ namespace DungeonRush.Player
                 chargeCuePlayed = false;
                 chargeStart = Time.time;
                 player.SpeedMultiplier = drawMoveMultiplier;
-                if (player.anim != null) player.anim.Action("Aim", chargeTime * 4f, 1f);
+                if (player.anim != null) player.anim.Action("Aim", 0.2f, 1f);
                 AudioManager.Play(Sfx.BowDraw, 0.8f, 0.05f);
                 creakAt = Time.time + 0.18f;
             }
@@ -98,6 +141,7 @@ namespace DungeonRush.Player
         private void Fire(Projectile.Style style, float damage, float speed)
         {
             player.SnapFace(player.AimDirection);
+            bowPoseUntil = Time.time + shotPoseDuration;
             Vector3 origin = transform.position + Vector3.up * 1.1f + player.AimDirection * 0.7f;
             float mult = stats != null ? stats.DamageMultiplier : 1f;
             Projectile.Spawn(style, origin, player.AimDirection, gameObject, damage * mult, speed);
@@ -116,8 +160,13 @@ namespace DungeonRush.Player
             if (!IsCharging) return;
             IsCharging = false;
             player.SpeedMultiplier = 1f;
+            if (player.anim != null) player.anim.CancelAction("Aim");
         }
 
-        private void OnWeaponSwapped() => StopCharging();
+        private void OnWeaponSwapped()
+        {
+            StopCharging();
+            bowPoseUntil = 0f;
+        }
     }
 }

@@ -662,6 +662,19 @@ namespace DungeonRush.UI
 
         private void UpdateDialogue()
         {
+            // Ambient lines may be queued when a campfire, note, or pause menu opens.
+            // Keep their timer frozen and hide the dialogue layer until the modal closes.
+            if (modals.Count > 0)
+            {
+                dialoguePanel.SetActive(false);
+                if (lineIndex >= 0)
+                {
+                    lineStart += Time.unscaledDeltaTime;
+                    dialogueModalBlocking = currentDialogue.Modal;
+                }
+                return;
+            }
+
             if (lineIndex < 0)
             {
                 dialogueModalBlocking = false;
@@ -950,7 +963,7 @@ namespace DungeonRush.UI
             UIFactory.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -170f), new Vector2(0f, 36f));
 
             var types = (UpgradeType[])Enum.GetValues(typeof(UpgradeType));
-            const float cardW = 330f, cardH = 470f, gap = 26f;
+            const float cardW = 330f, cardH = 520f, gap = 26f;
             float startX = -(types.Length - 1) * (cardW + gap) * 0.5f;
             Button focus = null;
             for (int i = 0; i < types.Length; i++)
@@ -990,7 +1003,7 @@ namespace DungeonRush.UI
                 for (int k = 0; k < max; k++)
                     UIFactory.Icon(pips, "Pip", k < lvl ? Icons.Diamond : Icons.DiamondHollow, k < lvl ? UIFactory.Gold : UIFactory.FrameDim, new Vector2(0.5f, 0.5f), new Vector2(pipStart + k * 36f, 0f), 28f);
                 Text rank = UIFactory.Label(card.transform, "Rank", maxed ? $"Rank {lvl}/{max}  —  mastered" : $"Rank {lvl}/{max}", 22, new Color(0.85f, 0.8f, 0.72f), TextAnchor.MiddleCenter);
-                UIFactory.Place(rank.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -320f), new Vector2(0f, 30f));
+                UIFactory.Place(rank.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -342f), new Vector2(0f, 30f));
 
                 // Cost with a coin.
                 RectTransform costRow = UIFactory.Rect(card.transform, "Cost", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 112f), new Vector2(cardW, 40f));
@@ -1000,11 +1013,6 @@ namespace DungeonRush.UI
                     Text c = UIFactory.Label(costRow, "Amount", cost.ToString(), 30, affordable ? UIFactory.Gold : new Color(0.95f, 0.5f, 0.42f), TextAnchor.MiddleLeft);
                     UIFactory.Place(c.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 0.5f), new Vector2(-26f, 0f), new Vector2(160f, 0f));
                     c.fontStyle = FontStyle.Bold;
-                    if (!affordable)
-                    {
-                        Text need = UIFactory.Label(card.transform, "Need", $"Need {cost - GameSession.Embers} more", 22, new Color(0.95f, 0.6f, 0.5f), TextAnchor.MiddleCenter);
-                        UIFactory.Place(need.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 146f), new Vector2(0f, 28f));
-                    }
                 }
 
                 int index = i;
