@@ -116,6 +116,23 @@ namespace DungeonRush.Core
             Play(state, true, speed);
         }
 
+        /// <summary>Keep a pose active while its input is held, without restarting the clip.</summary>
+        public void MaintainAction(string state, float hold, float speed = 1f)
+        {
+            if (IsDead || animator == null) return;
+            if (current != state) Play(state, true, speed);
+            else animator.speed = speed;
+            actionUntil = Time.time + hold;
+        }
+
+        /// <summary>Release a held pose only if it is still the active action.</summary>
+        public void CancelAction(string state)
+        {
+            if (IsDead || animator == null || current != state) return;
+            actionUntil = -1f;
+            Play(locomotion, false, 1f);
+        }
+
         public void Death()
         {
             if (animator == null) return;

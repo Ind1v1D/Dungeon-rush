@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -121,9 +122,49 @@ namespace DungeonRush.EditorTools
             ("Attack1", "1H_Melee_Attack_Slice_Diagonal"), ("Attack2", "1H_Melee_Attack_Slice_Horizontal"), ("Attack3", "1H_Melee_Attack_Stab"),
             ("Heavy", "2H_Melee_Attack_Chop"), ("Roll", "Dodge_Forward"), ("Dash", "Running_B"),
             ("Hit", "Hit_A"), ("Death", "Death_A"), ("DeathPose", "Death_A_Pose"),
-            ("Aim", "1H_Ranged_Aiming"), ("Shoot", "1H_Ranged_Shoot"), ("Cast", "Spellcast_Shoot"), ("Nova", "Spellcast_Raise"),
+            ("Aim", "2H_Ranged_Aiming"), ("Shoot", "2H_Ranged_Shoot"), ("Cast", "Spellcast_Shoot"), ("Nova", "Spellcast_Raise"),
             ("Drink", "Use_Item"), ("Interact", "Interact"),
         };
+
+        [MenuItem("Dungeon Rush/Refresh Kael Bow Animations")]
+        public static void RefreshKaelBowAnimations()
+        {
+            const string controllerPath = BuildKit.Gen + "/AC_Kael.controller";
+            const string characterPath = KK.Base + "/Characters/Knight.glb";
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+            if (controller == null)
+            {
+                Debug.LogError($"Could not find Kael's animator controller at {controllerPath}.");
+                return;
+            }
+
+            var clips = AssetDatabase.LoadAllAssetsAtPath(characterPath)
+                .OfType<AnimationClip>()
+                .GroupBy(clip => clip.name)
+                .ToDictionary(group => group.Key, group => group.First());
+            string[] stateNames = { "Aim", "Shoot" };
+            string[] clipNames = { "2H_Ranged_Aiming", "2H_Ranged_Shoot" };
+            AnimatorState[] states = controller.layers
+                .SelectMany(layer => layer.stateMachine.states)
+                .Select(child => child.state)
+                .ToArray();
+
+            for (int i = 0; i < stateNames.Length; i++)
+            {
+                AnimatorState state = states.FirstOrDefault(candidate => candidate.name == stateNames[i]);
+                if (state == null || !clips.TryGetValue(clipNames[i], out AnimationClip clip))
+                {
+                    Debug.LogError($"Could not map Kael's {stateNames[i]} state to {clipNames[i]}.");
+                    return;
+                }
+                state.motion = clip;
+                EditorUtility.SetDirty(state);
+            }
+
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Kael's bow aim and shoot animations now use the two-handed ranged poses.");
+        }
 
         public static GameObject Kael(Transform visual, out GameObject sword, out GameObject bow, out GameObject staff, out CharacterAnimator driver)
         {

@@ -80,10 +80,132 @@ namespace DungeonRush.Core
 
             PlayerController p = PlayerController.Instance;
             if (p != null) p.Teleport(spawn, rot);
+            if (scene == "Act1_Crownhall" || scene == "Act2_Forge" || scene == "Act3_Throne")
+                EnsureStartWall(scene, defaultSpawn != null ? defaultSpawn : transform, rot);
+            if (scene == "Act2_Forge") EnsureAct2EndWall();
 
             AudioManager.PlayMusic(music);
             HudMessages.Banner(actTitle, 3.5f);
             GameSession.Save();
+        }
+
+        private static void EnsureStartWall(string scene, Transform spawn, Quaternion spawnRotation)
+        {
+            string wallName = scene + "StartWall";
+            if (GameObject.Find(wallName) != null) return;
+
+            Vector3 wallForward = spawn != null ? spawn.forward : spawnRotation * Vector3.forward;
+            wallForward.y = 0f;
+            if (wallForward.sqrMagnitude < 0.001f) wallForward = Vector3.forward;
+            wallForward.Normalize();
+            Vector3 spawnPosition = spawn != null ? spawn.position : Vector3.zero;
+            Quaternion wallRotation = Quaternion.LookRotation(wallForward, Vector3.up);
+
+            MeshRenderer sample = FindNearestWall(spawnPosition);
+            GameObject wall = new GameObject(wallName);
+            wall.name = wallName;
+            wall.transform.position = spawnPosition - wallForward * 3.5f + Vector3.up * 1.55f;
+            wall.transform.rotation = wallRotation;
+            const float wallWidth = 14f;
+            const float wallHeight = 3.1f;
+            const float wallDepth = 0.7f;
+
+            Color wallColor = scene == "Act1_Crownhall"
+                ? new Color(0.13f, 0.17f, 0.24f)
+                : scene == "Act2_Forge"
+                    ? new Color(0.20f, 0.075f, 0.035f)
+                    : new Color(0.17f, 0.13f, 0.23f);
+            if (sample != null && sample.GetComponent<MeshFilter>() != null && sample.GetComponent<MeshFilter>().sharedMesh != null)
+                BuildTexturedWall(wall.transform, sample, wallWidth, wallHeight);
+            else
+            {
+                GameObject fallback = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                fallback.transform.SetParent(wall.transform, false);
+                fallback.transform.localScale = new Vector3(wallWidth, wallHeight, wallDepth);
+                fallback.GetComponent<Renderer>().sharedMaterial = GameAssets.Mat(wallName, wallColor, 0f);
+            }
+
+            wall.AddComponent<FadeableWall>();
+        }
+
+        private static void EnsureAct2EndWall()
+        {
+            const string wallName = "Act2EndWall";
+            if (GameObject.Find(wallName) != null) return;
+
+            // The forge route ends near z=205. Keep this backdrop beyond the exit platform so
+            // it closes the black void without blocking the lift or the path through the room.
+            Vector3 center = new Vector3(0f, 1.55f, 212f);
+            MeshRenderer sample = FindNearestWall(center);
+            GameObject wall = new GameObject(wallName);
+            wall.transform.position = center;
+            wall.transform.rotation = Quaternion.identity;
+            const float width = 28f;
+            const float height = 3.1f;
+
+            if (sample != null && sample.GetComponent<MeshFilter>() != null && sample.GetComponent<MeshFilter>().sharedMesh != null)
+                BuildTexturedWall(wall.transform, sample, width, height);
+            else
+            {
+                GameObject fallback = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                fallback.transform.SetParent(wall.transform, false);
+                fallback.transform.localScale = new Vector3(width, height, 0.7f);
+                fallback.GetComponent<Renderer>().sharedMaterial = GameAssets.Mat(wallName, new Color(0.20f, 0.075f, 0.035f), 0f);
+            }
+
+            wall.AddComponent<FadeableWall>();
+        }
+
+        private static MeshRenderer FindNearestWall(Vector3 position)
+        {
+            MeshRenderer nearest = null;
+            float nearestDistance = float.MaxValue;
+            foreach (MeshRenderer candidate in FindObjectsOfType<MeshRenderer>())
+            {
+                if (candidate == null || candidate.GetComponent<MeshFilter>() == null ||
+                    candidate.GetComponent<MeshFilter>().sharedMesh == null ||
+                    !candidate.gameObject.name.ToLowerInvariant().Contains("wall")) continue;
+                float distance = (candidate.bounds.ClosestPoint(position) - position).sqrMagnitude;
+                if (distance >= nearestDistance) continue;
+                nearest = candidate;
+                nearestDistance = distance;
+            }
+            return nearest;
+        }
+
+        private static void BuildTexturedWall(Transform root, MeshRenderer sample, float width, float height)
+        {
+            Mesh mesh = sample.GetComponent<MeshFilter>().sharedMesh;
+            Vector3 meshSize = mesh.bounds.size;
+            Vector3 sourceScale = sample.transform.lossyScale;
+            int widthAxis = meshSize.x * sourceScale.x >= meshSize.z * sourceScale.z ? 0 : 2;
+            int depthAxis = widthAxis == 0 ? 2 : 0;
+            float sourceSegmentWidth = meshSize[widthAxis] * sourceScale[widthAxis];
+            if (sourceSegmentWidth <= 0.01f) sourceSegmentWidth = 2f;
+            int count = Mathf.CeilToInt(width / sourceSegmentWidth);
+            float segmentWidth = width / count;
+
+            for (int i = 0; i < count; i++)
+            {
+                GameObject segment = new GameObject("BrickSegment");
+                segment.transform.SetParent(root, false);
+                segment.transform.localPosition = new Vector3(-width * 0.5f + segmentWidth * (i + 0.5f), 0f, 0f);
+                segment.transform.localRotation = widthAxis == 0 ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+                Vector3 scale = sourceScale;
+                scale[widthAxis] = segmentWidth / meshSize[widthAxis];
+                scale.y = height / meshSize.y;
+                scale[depthAxis] = sourceScale[depthAxis];
+                segment.transform.localScale = scale;
+
+                segment.AddComponent<MeshFilter>().sharedMesh = mesh;
+                MeshRenderer renderer = segment.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = sample.sharedMaterials;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                renderer.receiveShadows = true;
+            }
+
+            BoxCollider collider = root.gameObject.AddComponent<BoxCollider>();
+            collider.size = new Vector3(width, height, 0.7f);
         }
 
         private void OnDestroy()
