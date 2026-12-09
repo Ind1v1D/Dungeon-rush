@@ -959,22 +959,50 @@ namespace DungeonRush.UI
 
         private void BuildControls()
         {
-            Image w = Scrimmed("Controls", new Vector2(900f, 820f), "Controls");
-            const string text =
-                "Move  —  WASD / Left stick\n" +
-                "Aim  —  Mouse / Right stick\n" +
-                "Attack  —  Left mouse (sword combo, quick arrow, fireball)\n" +
-                "Heavy  —  Right mouse (heavy strike, charged arrow, Ember Nova)\n" +
-                "Dodge roll  —  Space\n" +
-                "Swap weapon  —  Q, mouse wheel, or 1 / 2 / 3\n" +
-                "Drink Ember Flask  —  F\n" +
-                "Interact  —  E\n" +
-                "Flame Dash  —  Left Shift (after Act II)\n" +
-                "Spark Parry  —  R (Act III)\n" +
-                "Pause  —  Esc / Start";
-            Text t = UIFactory.Label(w.transform, "Body", text, 28, UIFactory.Parchment, TextAnchor.UpperLeft);
-            UIFactory.Place(t.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(-100f, -260f));
-            t.lineSpacing = 1.25f;
+            Image w = Scrimmed("Controls", new Vector2(1060f, 840f), "Controls");
+
+            // Header row: Action | Keyboard / Mouse | Gamepad
+            RectTransform head = UIFactory.Rect(w.transform, "Header", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(960f, 36f));
+            Text hAct = UIFactory.Label(head, "H1", "ACTION", 21, UIFactory.Gold, TextAnchor.MiddleLeft);
+            UIFactory.Place(hAct.rectTransform, new Vector2(0f, 0f), new Vector2(0.32f, 1f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), Vector2.zero);
+            Text hKbm = UIFactory.Label(head, "H2", "KEYBOARD / MOUSE", 21, UIFactory.Gold, TextAnchor.MiddleLeft);
+            UIFactory.Place(hKbm.rectTransform, new Vector2(0.32f, 0f), new Vector2(0.72f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            Text hPad = UIFactory.Label(head, "H3", "GAMEPAD", 21, UIFactory.Gold, TextAnchor.MiddleLeft);
+            UIFactory.Place(hPad.rectTransform, new Vector2(0.72f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            hAct.fontStyle = hKbm.fontStyle = hPad.fontStyle = FontStyle.Bold;
+
+            var rows = new (string action, string kbm, string pad)[]
+            {
+                ("Move", "WASD", "Left Stick"),
+                ("Aim", "Mouse", "Right Stick"),
+                ("Attack", "Left Mouse (combo / arrow / fireball)", "West (X / Square)"),
+                ("Heavy Attack", "Right Mouse (heavy / charge / Nova)", "North (Y / Triangle)"),
+                ("Dodge Roll", "Space", "South (A / Cross)"),
+                ("Swap Weapon", "Q, Scroll, or 1 / 2 / 3", "Right Shoulder (RB)"),
+                ("Ember Flask", "F", "D-Pad Up"),
+                ("Interact", "E", "East (B / Circle)"),
+                ("Flame Dash", "Left Shift (Act II+)", "Left Trigger (LT)"),
+                ("Spark Parry", "R (Act III)", "Right Trigger (RT)"),
+                ("Pause / Back", "Esc", "Start / East (B)"),
+            };
+
+            VerticalLayoutGroup list = UIFactory.Column(w.transform, "Rows", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -158f), new Vector2(960f, 540f), 4f);
+            for (int i = 0; i < rows.Length; i++)
+            {
+                Color rowBg = i % 2 == 0 ? new Color(0.11f, 0.09f, 0.09f, 0.72f) : new Color(0.07f, 0.06f, 0.07f, 0.45f);
+                Image r = UIFactory.Panel(list.transform, "Row_" + i, rowBg, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 44f));
+                r.sprite = UIFactory.WhiteSprite;
+                r.raycastTarget = false;
+                r.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
+
+                Text c1 = UIFactory.Label(r.transform, "Action", rows[i].action, 23, UIFactory.Gold, TextAnchor.MiddleLeft);
+                UIFactory.Place(c1.rectTransform, new Vector2(0f, 0f), new Vector2(0.32f, 1f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), Vector2.zero);
+                Text c2 = UIFactory.Label(r.transform, "Kbm", rows[i].kbm, 23, UIFactory.Parchment, TextAnchor.MiddleLeft);
+                UIFactory.Place(c2.rectTransform, new Vector2(0.32f, 0f), new Vector2(0.72f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+                Text c3 = UIFactory.Label(r.transform, "Pad", rows[i].pad, 23, new Color(0.86f, 0.82f, 0.74f), TextAnchor.MiddleLeft);
+                UIFactory.Place(c3.rectTransform, new Vector2(0.72f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            }
+
             Button back = UIFactory.Button(w.transform, "Back", CloseTop, new Vector2(300f, 64f));
             UIFactory.Place((RectTransform)back.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(300f, 64f));
             OpenModal(w.gameObject, true);

@@ -3,8 +3,8 @@
 How to defend each grading criterion: what to **say**, what to **show**, and where the
 **proof** is in the project. Total available: **38 points**.
 
-> Before the defense, complete the checklist in section 3. Two criteria (Source Control and
-> Build) are **not done yet** and are worth 3 points together.
+> Before the defense, run a final **Build Windows Player** and upload the zipped `.exe` as a
+> GitHub Release (see section 3).
 
 ---
 
@@ -12,18 +12,18 @@ How to defend each grading criterion: what to **say**, what to **show**, and whe
 
 | # | Criterion | Pts | Status | Strongest evidence |
 |---|---|---|---|---|
-| 1 | Source Control | 1 | ⚠️ Repo staged locally, **not pushed yet** | `.gitignore`, `.gitattributes`, README |
+| 1 | Source Control | 1 | ✅ Pushed to GitHub (`main`) | `.gitignore`, `.gitattributes`, README, full commit history |
 | 2 | Concept pitch | 3 | ✅ Script below | 3 acts, 3 weapons, 9 enemy types incl. 2 bosses |
 | 3 | Inputs | 4 | ✅ | Keyboard+mouse **and** gamepad, input buffering, iso-relative movement |
-| 4 | Mechanics | 10 | ✅ (one exploit to fix, see §2.4) | Combo/heavy/bow/staff/roll/parry/flask/stamina, enemy state machine |
-| 5 | Progress | 3 | ✅ | Unlocks per act, ember upgrades, JSON save file |
-| 6 | Visuals | 3 | ✅ | KayKit + Kenney CC0 art, URP, per-act palette and post-processing |
-| 7 | UI | 2 | ✅ | Main menu, full HUD, `CanvasScaler` 1920×1080 scale-with-screen |
-| 8 | Settings | 2 | ✅ | 9 settings saved in `PlayerPrefs` |
+| 4 | Mechanics | 10 | ✅ | Combo/heavy/bow/staff/roll/parry/flask/stamina, enemy pack aggro & state machine |
+| 5 | Progress | 3 | ✅ | Unlocks per act, ember upgrades (saved on buy), JSON save + Continue preview |
+| 6 | Visuals | 3 | ✅ | KayKit + Kenney CC0 art, URP, per-act palette, custom procedural crown & crystals |
+| 7 | UI | 2 | ✅ | Overhauled Main Menu, full HUD + Forgemaster Heat Bar, `CanvasScaler` 1920×1080 |
+| 8 | Settings | 2 | ✅ | 9 settings saved in `PlayerPrefs` (deduplicated resolutions, sliders, ON/OFF pills) |
 | 9 | Content | 3 | ✅ | 3 levels, 7 enemies + 2 bosses, 3 weapons, 3 abilities, upgrades, shrines, notes, 2 endings |
-| 10 | Build | 2 | ⚠️ Builder exists, **no `.exe` built yet** | `Dungeon Rush → Build Windows Player` |
+| 10 | Build | 2 | ✅ Builder ready (rebuild final `.exe` after last scene edit) | `Dungeon Rush → Build Windows Player` |
 | 11 | Project structure | 1 | ✅ | `_DungeonRush/` + `ThirdParty/`, folders = namespaces |
-| 12 | Code style | 1 | ✅ | One namespace scheme, `///` summaries on every class |
+| 12 | Code style | 1 | ✅ | One namespace scheme, `///` summaries, 0 compiler errors/warnings |
 | 13 | Bonus | 3 | ✅ | Procedural level generation, synthesised audio, boss phases, story with 2 endings |
 
 ---
@@ -142,18 +142,12 @@ bugs." Then walk through the list:
 | Puzzles: braziers, arrow switches, cracked walls, bellows | `World/Brazier*.cs`, `ArrowSwitch.cs`, `BreakableWall.cs`, `Bellows.cs` |
 | Hazards: lava vents, swinging hammers | `World/LavaVent.cs`, `SwingingHammer.cs`, `HazardZone.cs` |
 
-**Bugs fixed during the final review** (mention these if asked "how did you test?"):
-- Player could act during the scene-fade.
-- A divide-by-zero could make enemies flash black.
-- The Forgemaster stayed floating if killed mid-leap.
-- "Continue" failed if a saved scene was missing from the build.
-- The level builders silently produced empty scenes when the model importer was missing.
-
-**⚠️ Known exploit, fix it before the defense:** opening a menu, dialogue or cutscene makes
-chasing enemies drop back to Idle (`EnemyBase.cs`, the `playerValid` check includes
-`PlayerInputReader.Blocked`). A player can pause to escape any fight, and the criterion
-explicitly says "no exploits". Fix: freeze the enemy state machine while blocked instead of
-switching it to Idle. If you can't fix it in time, be ready to explain it honestly.
+**Bugs & exploits fixed during the final review** (mention these if asked "how did you test?"):
+- Pause/menu de-aggro exploit (`EnemyBase.cs` now freezes enemies while blocked/paused instead of dropping them to Idle).
+- Flask and Ember Nova roll/dash-cancel exploits (`PlayerFlask.cs` & `StaffWeapon.cs` cancel cleanly on roll/dash/swap).
+- Secret Act I ember cache homing through walls after 7s (`EmberPickup.cs` limits fallback homing to dynamic drops).
+- Act II Forgemaster & Act III post-ending reload softlocks (`BossArena.cs`, `ArenaEncounter.cs`, `ShardGift.cs`).
+- Player acting during scene-fades, Forgemaster floating if killed mid-leap, and missing-scene Continue safety.
 
 **Testing tools to mention:** `F3` debug overlay (FPS, enemy count, player state), `F4`
 unlock-all, a `Sandbox` test scene, and the batch screenshot tool `Editor/ShotTool.cs`.
@@ -334,22 +328,15 @@ Pick the 3–4 strongest and say them with confidence:
 
 ## 3. Pre-defense checklist
 
-- [ ] **Commit and push to GitHub**, then invite your teammate as a collaborator.
-      ```
-      git commit -m "Dungeon Rush: full project"
-      git remote add origin https://github.com/<you>/<repo>.git
-      git push -u origin main
-      ```
-- [ ] **Fix the pause/aggro exploit** in `EnemyBase.cs` (§2.4).
-- [ ] Open every scene and confirm the models and lights show (glTFast is installed).
-- [ ] Delete the Unity template leftovers (§2.11).
-- [ ] Set **Company Name** and **Product Name** in Player Settings. They're still
-      "DefaultCompany" / "Final prototype", which shows in the window title and the save path.
-- [ ] **Build Windows Player**, test the `.exe`, and upload it as a GitHub Release.
+- [x] **Commit and push to GitHub** (confirm teammate is listed under Settings → Collaborators).
+- [x] **Fix pause/aggro, flask/nova, and save-softlock exploits**.
+- [x] **Delete Unity template leftovers** and `_Recovery/`.
+- [x] **Set Company Name & Product Name** in Player Settings (`Assylzhan & Yerdaulet` / `Dungeon Rush`).
+- [ ] Run **`Dungeon Rush → Build All Scenes`** and **`Dungeon Rush → Build Windows Player`**, playtest the `.exe`, and upload the zipped build as a GitHub Release.
+- [ ] Bring the zipped build on a USB stick as a backup.
 - [ ] Rehearse the pitch with a timer (under 3:00).
 - [ ] Prepare a save at the Forgemaster or Hollow King, or use `F4`, so you can show a boss quickly.
-- [ ] Rehearse the demos: combo, roll, bow shot; campfire save, quit, Continue; settings
-      persist; window resize.
+- [ ] Rehearse the demos: combo, roll, bow shot; campfire save, quit, Continue; settings persist; window resize.
 
 ## 4. Likely questions, short answers
 

@@ -260,7 +260,7 @@ namespace DungeonRush.EditorTools
             GameObject p = Place(KayKit(KK.H("post_lantern")), parent, pos, Random.Range(0f, 360f), height, true, m, true);
             if (p == null) return null;
             float top = TopY(p) - p.transform.position.y;
-            FireLight(p.transform, new Vector3(0f, top - 0.5f, 0.3f), color, 9f, 2.4f, true);
+            FireLight(p.transform, new Vector3(0f, top - 0.5f, 0.3f), color, 9f, 2.4f, false);
             FireFx.CreateFlame(p.transform, new Vector3(0f, top - 0.55f, 0f), 0.14f, false, "LanternFlame");
             return p;
         }

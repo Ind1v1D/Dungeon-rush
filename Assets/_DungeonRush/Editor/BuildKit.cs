@@ -431,7 +431,7 @@ namespace DungeonRush.EditorTools
             GameObject flame = Combat.FireFx.CreateFlame(root, new Vector3(0f, top - 0.1f, 0f), 0.6f);
             flame.AddComponent<FlameFlicker>();
             Light l = PointLight(root, new Vector3(0f, top + 0.6f, 0f), Palette.Ember, range, 2.6f);
-            l.shadows = LightShadows.Soft;
+            l.shadows = LightShadows.None;
             if (requiresFire)
             {
                 Material iron = KN.Iron;
