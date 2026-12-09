@@ -27,7 +27,6 @@ namespace DungeonRush.Cameras
         private float shakeDuration;
         private float shakeUntil;
 
-        // Cutscene framing: a world point (or transform) to look at, and a zoom.
         private Transform overrideTarget;
         private Vector3 overridePoint;
         private bool hasOverride;
@@ -120,7 +119,6 @@ namespace DungeonRush.Cameras
             {
                 desired = target.position;
                 if (targetPlayer != null && !targetPlayer.IsDead) desired += targetPlayer.AimDirection * lookAhead;
-                // Ease back from a cutscene instead of snapping.
                 if (overrideSmooth > smoothTime)
                 {
                     smooth = overrideSmooth;

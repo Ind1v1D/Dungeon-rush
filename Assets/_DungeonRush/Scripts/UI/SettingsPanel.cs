@@ -22,7 +22,6 @@ namespace DungeonRush.UI
             UIFactory.Slider(col.transform, "Music volume", GameSettings.MusicVolume, v => { GameSettings.MusicVolume = v; GameSettings.Save(); });
             UIFactory.Slider(col.transform, "Sound effects", GameSettings.SfxVolume, v => { GameSettings.SfxVolume = v; GameSettings.Save(); });
 
-            // Resolution: < 1920 x 1080 >
             RectTransform resRow = UIFactory.Rect(col.transform, "Row_Resolution", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700f, 52f));
             resRow.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
             Text resLabel = UIFactory.Label(resRow, "Label", "Resolution", 28, UIFactory.Parchment);

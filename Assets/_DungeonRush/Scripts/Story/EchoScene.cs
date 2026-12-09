@@ -30,7 +30,6 @@ namespace DungeonRush.Story
 
         protected override void OnRestoredAsFired()
         {
-            // Already seen: just fire what comes after (e.g. the arena can still be fought).
         }
 
         private IEnumerator Play()

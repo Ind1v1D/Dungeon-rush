@@ -19,6 +19,7 @@ namespace DungeonRush.Audio
     /// Plays every sound in the game. All clips are synthesised in code on first use, so the game
     /// has full audio without any downloaded files. To use real clips later (e.g. Kenney RPG Audio),
     /// put them in Resources/Audio named like the enum (e.g. "Hit.wav"): they replace the synthesised ones.
+    /// Music uses Music_Background for the menu and acts, Music_Boss for the boss, and synthesised tracks as fallback.
     /// Separate Music and SFX volumes stand in for an AudioMixer and are driven by GameSettings.
     /// </summary>
     public class AudioManager : MonoBehaviour
@@ -67,8 +68,6 @@ namespace DungeonRush.Audio
             foreach (var m in new[] { musicA, musicB }) { m.loop = true; m.playOnAwake = false; m.volume = 0f; }
         }
 
-        // ---------------------------------------------------------------- public API
-
         public static void Play(Sfx id, float volume = 1f, float pitchJitter = 0.08f)
         {
             Instance.PlayInternal(id, volume, pitchJitter);
@@ -78,7 +77,6 @@ namespace DungeonRush.Audio
 
         private void PlayInternal(Sfx id, float volume, float pitchJitter)
         {
-            // Avoid ten identical hits stacking in the same frame.
             if (lastPlayed.TryGetValue(id, out float last) && Time.unscaledTime - last < 0.03f) return;
             lastPlayed[id] = Time.unscaledTime;
 
@@ -94,13 +92,18 @@ namespace DungeonRush.Audio
         private void SwitchMusic(Music id)
         {
             if (id == currentMusic) return;
+            AudioClip next = id == Music.None ? null : GetMusic(id);
+            if (next != null && currentMusic != Music.None && musicA.isPlaying && musicA.clip == next)
+            {
+                currentMusic = id;
+                return;
+            }
             currentMusic = id;
-            // Swap sources: B fades out, A fades in.
             (musicA, musicB) = (musicB, musicA);
             if (id == Music.None) { musicA.Stop(); }
             else
             {
-                musicA.clip = GetMusic(id);
+                musicA.clip = next;
                 musicA.volume = 0f;
                 musicA.Play();
             }
@@ -115,8 +118,6 @@ namespace DungeonRush.Audio
             musicB.volume = target * (1f - fade);
             if (fade >= 1f && musicB.isPlaying) musicB.Stop();
         }
-
-        // ---------------------------------------------------------------- synthesis
 
         private AudioClip GetSfx(Sfx id)
         {
@@ -135,6 +136,11 @@ namespace DungeonRush.Audio
             if (music.TryGetValue(id, out AudioClip c)) return c;
             c = Resources.Load<AudioClip>("Audio/Music_" + id);
             if (c != null) { music[id] = c; return c; }
+            if (id == Music.Menu || id == Music.Crownhall || id == Music.Forge || id == Music.Throne)
+            {
+                c = Resources.Load<AudioClip>("Audio/Music_Background");
+                if (c != null) { music[id] = c; return c; }
+            }
             float[] data = SynthMusic(id);
             c = AudioClip.Create("Music_" + id, data.Length, 1, Rate, false);
             c.SetData(data, 0);
@@ -197,7 +203,6 @@ namespace DungeonRush.Audio
 
         private static float[] Pluck(float freq, float seconds, float gain)
         {
-            // Karplus-Strong string: a burst of noise in a feedback delay line.
             var b = Buffer(seconds);
             int n = Mathf.Max(2, (int)(Rate / freq));
             var line = new float[n];
@@ -266,7 +271,6 @@ namespace DungeonRush.Audio
 
         private static float[] SynthMusic(Music id)
         {
-            // Slow ambient loops. Every LFO completes whole cycles in the loop, so it loops seamlessly.
             const float length = 16f;
             var b = Buffer(length);
             float[] notes; float pulseHz; float pulseGain; float shimmer; float detune;
@@ -291,7 +295,6 @@ namespace DungeonRush.Audio
                 float s = 0f;
                 for (int n = 0; n < notes.Length; n++)
                 {
-                    // Each voice swells in and out on its own whole-cycle LFO.
                     float lfo = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * t * (n + 1) / length + n);
                     for (int d = 0; d < 2; d++)
                     {
@@ -302,12 +305,10 @@ namespace DungeonRush.Audio
                     }
                 }
 
-                // Shimmer: a high note that fades in and out (frost in Act I, sparks elsewhere).
                 float sp = notes[notes.Length - 1] * 4f;
                 sparklePhase += sp / Rate;
                 s += Mathf.Sin(2f * Mathf.PI * sparklePhase) * shimmer * 0.25f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * t * 4f / length)), 4f);
 
-                // Pulse: a muffled drum/hammer beat for the forge and boss.
                 if (pulseHz > 0f)
                 {
                     float beatT = (t * pulseHz) % 1f / pulseHz;
@@ -316,7 +317,6 @@ namespace DungeonRush.Audio
                     s += (Mathf.Sin(2f * Mathf.PI * 50f * beatT) * env * 0.8f + noiseY * env * 1.5f) * pulseGain;
                 }
 
-                // Gentle fade at the very ends hides any click at the loop point.
                 float edge = Mathf.Clamp01(Mathf.Min(t, length - t) / 0.05f);
                 b[i] = Mathf.Clamp(s * edge, -1f, 1f);
             }

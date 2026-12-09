@@ -30,7 +30,7 @@ namespace DungeonRush.Player
         public bool DashPressed { get; private set; }
         public bool ParryPressed { get; private set; }
         public bool SwapPressed { get; private set; }
-        public int WeaponSlotPressed { get; private set; }   // 0 = none, 1..3
+        public int WeaponSlotPressed { get; private set; }
         public float Scroll { get; private set; }
 
         private InputAction move, aim, attack, heavy, roll, interact, flask, dash, parry, swap, slot1, slot2, slot3;
@@ -122,7 +122,6 @@ namespace DungeonRush.Player
             WeaponSlotPressed = slot1.WasPressedThisFrame() ? 1 : slot2.WasPressedThisFrame() ? 2 : slot3.WasPressedThisFrame() ? 3 : 0;
             Scroll = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
 
-            // Switch aiming mode to whichever device was touched last.
             var pad = Gamepad.current;
             if (pad != null && (pad.leftStick.ReadValue().sqrMagnitude > 0.04f || AimStick.sqrMagnitude > 0.04f))
                 UsingGamepad = true;

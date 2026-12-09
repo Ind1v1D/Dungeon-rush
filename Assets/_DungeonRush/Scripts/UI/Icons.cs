@@ -22,20 +22,20 @@ namespace DungeonRush.UI
 
         public static Sprite Sword => Get("sword", c =>
         {
-            c.Seg(19, 19, 50, 50, 3.4f, White);           // blade
-            c.Seg(19, 19, 46, 46, 1.0f, Shade);           // fuller
-            c.Seg(11, 27, 27, 11, 2.6f, Shade);           // guard
-            c.Seg(19, 19, 10, 10, 2.4f, Dark);            // grip
-            c.Circle(8, 8, 3.6f, Shade);                  // pommel
+            c.Seg(19, 19, 50, 50, 3.4f, White);
+            c.Seg(19, 19, 46, 46, 1.0f, Shade);
+            c.Seg(11, 27, 27, 11, 2.6f, Shade);
+            c.Seg(19, 19, 10, 10, 2.4f, Dark);
+            c.Circle(8, 8, 3.6f, Shade);
         });
 
         public static Sprite Bow => Get("bow", c =>
         {
-            c.Arc(6, 6, 44, 0f, 90f, 2.8f, White);        // limbs
-            c.Seg(50, 6, 6, 50, 0.8f, Shade);             // string
-            c.Seg(14, 14, 50, 50, 1.6f, Shade);           // arrow shaft
-            c.Poly(Shade, new Vector2(56, 56), new Vector2(44, 52), new Vector2(52, 44)); // head
-            c.Seg(14, 14, 20, 10, 1.2f, Dark);            // fletching
+            c.Arc(6, 6, 44, 0f, 90f, 2.8f, White);
+            c.Seg(50, 6, 6, 50, 0.8f, Shade);
+            c.Seg(14, 14, 50, 50, 1.6f, Shade);
+            c.Poly(Shade, new Vector2(56, 56), new Vector2(44, 52), new Vector2(52, 44));
+            c.Seg(14, 14, 20, 10, 1.2f, Dark);
             c.Seg(14, 14, 10, 20, 1.2f, Dark);
         });
 
@@ -51,15 +51,15 @@ namespace DungeonRush.UI
         {
             c.Circle(32, 22, 16f, White);
             c.Seg(32, 36, 32, 50, 5.5f, White);
-            c.Seg(25, 54, 39, 54, 3f, Shade);              // cork
-            c.Circle(26, 18, 4f, new Color(1f, 1f, 1f, 0f), true); // highlight hole
+            c.Seg(25, 54, 39, 54, 3f, Shade);
+            c.Circle(26, 18, 4f, new Color(1f, 1f, 1f, 0f), true);
         });
 
         public static Sprite Coin => Get("coin", c =>
         {
             c.Circle(32, 32, 26f, White);
             c.Ring(32, 32, 19f, 1.8f, Shade);
-            c.Poly(Shade, new Vector2(32, 46), new Vector2(24, 28), new Vector2(32, 18), new Vector2(40, 28)); // ember mark
+            c.Poly(Shade, new Vector2(32, 46), new Vector2(24, 28), new Vector2(32, 18), new Vector2(40, 28));
         });
 
         public static Sprite Heart => Get("heart", c =>
@@ -104,8 +104,6 @@ namespace DungeonRush.UI
         /// <summary>Vertical gradient for bar fills: bright top highlight to a darker base.</summary>
         public static Sprite BarGradient => Get("bar", c => c.BarGradient());
 
-        // ---------------------------------------------------------------- canvas
-
         private static Sprite Get(string key, System.Action<IconCanvas> paint)
         {
             if (Cache.TryGetValue(key, out Sprite s) && s != null) return s;
@@ -130,8 +128,6 @@ namespace DungeonRush.UI
                 return t;
             }
 
-            // Paints colour 'col' where the distance function is <= 0 (anti-aliased over 1 px).
-            // erase = true cuts a hole (reduces alpha) instead.
             private void Paint(System.Func<float, float, float> sdf, Color col, bool erase = false)
             {
                 for (int y = 0; y < Size; y++)
@@ -215,7 +211,6 @@ namespace DungeonRush.UI
                 for (int y = 0; y < Size; y++)
                 {
                     float t = y / (Size - 1f);
-                    // Darker base, bright band near the top, a thin dark rim at the very top.
                     float v = Mathf.Lerp(0.62f, 1f, Mathf.SmoothStep(0f, 1f, t));
                     if (t > 0.7f && t < 0.85f) v = 1.15f;
                     if (t > 0.94f) v = 0.75f;

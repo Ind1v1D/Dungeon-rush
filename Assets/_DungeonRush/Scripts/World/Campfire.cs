@@ -31,8 +31,8 @@ namespace DungeonRush.World
 
         private float baseIntensity;
         private Vector3 lightRest;
-        private float flare;          // extra brightness that decays (ignite / rest)
-        private float igniteT = 1f;   // 0..1 ignition animation
+        private float flare;
+        private float igniteT = 1f;
 
         public override string Prompt => Lit ? "Rest at the campfire" : "Kindle the campfire";
 
@@ -66,7 +66,6 @@ namespace DungeonRush.World
         {
             if (!Lit) return;
 
-            // Ignition: the fire grows from a spark, overshoots, then settles.
             if (igniteT < 1f)
             {
                 igniteT = Mathf.Min(1f, igniteT + Time.deltaTime / 0.9f);
@@ -78,7 +77,6 @@ namespace DungeonRush.World
             flare = Mathf.MoveTowards(flare, 0f, Time.deltaTime * 1.6f);
             if (fireLight != null)
             {
-                // Two noise layers: slow breathing + fast crackle. The light also sways, so shadows dance.
                 float slow = Mathf.PerlinNoise(Time.time * 1.3f, id.Length);
                 float fast = Mathf.PerlinNoise(Time.time * 9f, id.Length + 5f);
                 float grow = flame != null ? flame.transform.localScale.x : 1f;

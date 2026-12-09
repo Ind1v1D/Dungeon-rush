@@ -51,7 +51,6 @@ namespace DungeonRush.Story
 
             if (GameSession.Data != null) GameSession.Data.ending = choice;
 
-            // Relight the Core.
             float t = 0f;
             AudioManager.Play(Sfx.Shard);
             while (t < 3f)

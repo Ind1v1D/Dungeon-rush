@@ -14,7 +14,7 @@ namespace DungeonRush.EditorTools
     /// </summary>
     public static class KKBuild
     {
-        public static Material Env;          // current act's dungeon material
+        public static Material Env;
         private static int act = 1;
         private static System.Random rng = new System.Random(7);
 
@@ -32,8 +32,6 @@ namespace DungeonRush.EditorTools
             foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
                 GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
-
-        // ================================================================ environment
 
         public static void Tiles(Transform parent, Vector3 center, float width, float depth)
         {
@@ -112,13 +110,10 @@ namespace DungeonRush.EditorTools
         {
             GameObject t = Prop(parent, KK.D("torch_mounted"), pos, yaw, 1f, false);
             Light l = BuildKit.PointLight(t.transform, new Vector3(0f, 0.55f, 0.45f), new Color(1f, 0.6f, 0.28f), 6.5f, 1.8f);
-            // A real little fire on the torch head (particles), flickering light.
             GameObject flame = Combat.FireFx.CreateFlame(t.transform, new Vector3(0f, 0.42f, 0.42f), 0.3f, true, "TorchFire");
             flame.AddComponent<FlameFlicker>();
             l.gameObject.AddComponent<Combat.LightFlicker>().amount = 0.25f;
         }
-
-        // ================================================================ cast
 
         public static readonly (string, string)[] HeroMap =
         {
@@ -135,7 +130,6 @@ namespace DungeonRush.EditorTools
             AnimatorController ac = KK.Controller("Kael", "Characters/Knight.glb", HeroMap);
             Material body = KK.Atlas("Kael", KK.KnightTex, new Color(1f, 0.95f, 0.88f));
             GameObject model = KK.Character("Knight.glb", visual, KK.Char, body, ac, "1H_Sword", "Round_Shield");
-            // Art bible: Kael is always warm gold — gold cloak.
             Transform cape = KK.FindDeep(model.transform, "Knight_Cape");
             if (cape != null) cape.GetComponent<Renderer>().sharedMaterial = BuildKit.Mat("KaelCapeGold", Palette.KaelCloak, 0.25f, 0.25f);
             sword = KK.FindDeep(model.transform, "1H_Sword").gameObject;
@@ -240,8 +234,6 @@ namespace DungeonRush.EditorTools
             return EnemyModel(e, "Barbarian.glb", KK.Char * 1.3f, mat, "Brute", BruteMap, new[] { "2H_Axe" }, out _);
         }
 
-        // ================================================================ statues, frozen people, ghosts
-
         private static readonly string[] CourtModels = { "Rogue_Hooded", "Knight", "Barbarian", "Mage", "Rogue" };
         private static readonly (string clip, float t)[] Poses =
         {
@@ -265,9 +257,8 @@ namespace DungeonRush.EditorTools
                 case "cook": model = "Barbarian"; pose = ("Use_Item", 0.4f); break;
                 default: model = CourtModels[h % CourtModels.Length]; pose = Poses[(h / 7) % Poses.Length]; break;
             }
-            if (mat == null) mat = BuildKit.IceMat;   // solid frost: the court is frozen through
+            if (mat == null) mat = BuildKit.IceMat;
             GameObject g = KK.Posed(model + ".glb", root, Vector3.zero, 0f, KK.Char * scale, mat, pose.clip, pose.t);
-            if (model == "Knight" && id.Contains("orrin")) { /* keep helmet: the king before the fall */ }
             var col = root.gameObject.AddComponent<CapsuleCollider>();
             col.radius = 0.4f;
             col.height = 1.8f;

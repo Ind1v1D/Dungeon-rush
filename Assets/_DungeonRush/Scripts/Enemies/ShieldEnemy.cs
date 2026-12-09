@@ -32,7 +32,6 @@ namespace DungeonRush.Enemies
 
             if (info.IsHeavy)
             {
-                // Guard broken: the hit goes through and the knight reels.
                 Stagger(1.4f);
                 Vfx.Burst(transform.position + Vector3.up * 1.2f + transform.forward * 0.5f, new Color(1f, 0.8f, 0.4f), 22, 6f);
                 return false;

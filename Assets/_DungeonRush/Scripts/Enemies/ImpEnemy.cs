@@ -23,7 +23,6 @@ namespace DungeonRush.Enemies
         {
             Face(toPlayer, 1.5f);
             if (distance <= data.attackRange && Time.time >= cooldownUntil) { Enter(State.Telegraph); return; }
-            // Skitter: a little sideways jitter so the swarm doesn't move as one block.
             Vector3 jitter = Vector3.Cross(Vector3.up, toPlayer.normalized) * Mathf.Sin(Time.time * 6f + phase) * 0.5f;
             planar = Steer(toPlayer.normalized + jitter) * data.moveSpeed;
         }

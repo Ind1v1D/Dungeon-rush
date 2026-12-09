@@ -70,14 +70,13 @@ namespace DungeonRush.World
 
         private void BuildVisual()
         {
-            // The coin model (Kenney Mini Dungeon, CC0) with an ember-gold emissive material.
             GameAssets a = GameAssets.Instance;
             GameObject m;
             if (a != null && a.coinPrefab != null)
             {
                 m = Instantiate(a.coinPrefab, transform);
                 m.transform.localPosition = Vector3.zero;
-                m.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);   // stand the coin on its edge
+                m.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 m.transform.localScale = Vector3.one * 0.55f;
             }
             else
@@ -138,7 +137,6 @@ namespace DungeonRush.World
             r.sharedMaterial = GameAssets.ParticlesAdditive;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // Steady halo: one long-lived particle that follows the coin.
             var haloGo = new GameObject("Halo");
             haloGo.transform.SetParent(parent, false);
             var halo = haloGo.AddComponent<ParticleSystem>();
@@ -163,7 +161,6 @@ namespace DungeonRush.World
             if (!string.IsNullOrEmpty(persistentId) && GameSession.HasFlag(persistentId)) { gameObject.SetActive(false); return; }
             if (model == null)
             {
-                // Placed in the level by the builder (hidden caches): hover in place.
                 BuildVisual();
                 airborne = false;
                 groundY = transform.position.y;
@@ -178,13 +175,11 @@ namespace DungeonRush.World
             if (airborne) Fly(dt);
             else if (!homing)
             {
-                // Hover and bob over the ground.
                 Vector3 pos = transform.position;
                 pos.y = groundY + 0.12f + Mathf.Sin((Time.time + seed) * 3f) * 0.08f;
                 transform.position = pos;
             }
 
-            // Spin: fast when it pops out, settles to a slow showy turn.
             spin = Mathf.MoveTowards(spin, 150f, dt * 500f);
             if (model != null) model.Rotate(0f, spin * dt, 0f, Space.World);
 
@@ -194,7 +189,6 @@ namespace DungeonRush.World
             if (p == null || p.IsDead || age < 0.55f) return;
             Vector3 target = p.transform.position + Vector3.up;
             float d = Vector3.Distance(transform.position, target);
-            // Drawn in when close; after a while, every coin finds its way to Kael so none are lost.
             if (!homing && (d < magnetRange || (age > 1.4f && d < 9f) || age > 7f)) { homing = true; airborne = false; homeSpeed = 4f; }
             if (homing)
             {
@@ -210,7 +204,6 @@ namespace DungeonRush.World
             velocity += Vector3.down * Gravity * dt;
             if (velocity.y < 0f)
             {
-                // Find the floor under the coin.
                 if (Physics.Raycast(pos + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Ignore))
                     groundY = hit.point.y + GroundHeight;
                 else groundY = Mathf.Min(groundY, 0f) + GroundHeight;
@@ -238,7 +231,6 @@ namespace DungeonRush.World
 
         private void Shine(float age)
         {
-            // Glow breathes; every second or so a bright glint flashes across the coin.
             float pulse = 0.5f + 0.5f * Mathf.Sin((Time.time + seed) * 4f);
             if (glow != null) glow.intensity = 0.8f + pulse * 0.9f;
             if (Time.time >= nextGlint && sparkle != null)
@@ -271,7 +263,6 @@ namespace DungeonRush.World
             Vfx.Burst(transform.position, new Color(1f, 0.8f, 0.4f), 10, 2.5f, 0.1f, 0.35f);
             if (sparkle != null)
             {
-                // Let the last glints finish after the coin vanishes.
                 sparkle.transform.SetParent(null, true);
                 sparkle.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 Destroy(sparkle.gameObject, 1f);

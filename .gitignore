@@ -41,3 +41,7 @@ Desktop.ini
 # Plastic SCM
 /.plastic/
 ignore.conf
+
+# Local crash-recovery backups (keep on disk, never commit)
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta

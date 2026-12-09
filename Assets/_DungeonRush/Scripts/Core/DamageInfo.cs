@@ -11,11 +11,11 @@ namespace DungeonRush.Combat
     {
         public float Amount;
         public GameObject Source;
-        public Vector3 Direction;   // flat world direction from attacker to target
-        public float Knockback;     // impulse in m/s
-        public bool IsHeavy;        // heavy hits stagger, break guards and cracked walls
+        public Vector3 Direction;
+        public float Knockback;
+        public bool IsHeavy;
         public DamageKind Kind;
-        public bool IsReflected;    // a projectile sent back by Spark Parry
+        public bool IsReflected;
 
         public DamageInfo(float amount, GameObject source, Vector3 direction, float knockback = 4f,
             bool isHeavy = false, DamageKind kind = DamageKind.Melee, bool isReflected = false)

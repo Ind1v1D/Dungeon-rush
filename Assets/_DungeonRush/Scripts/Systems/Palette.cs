@@ -16,7 +16,6 @@ namespace DungeonRush.Systems
     {
         private static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out Color c) ? c : Color.magenta;
 
-        // Shared / hero
         public static readonly Color Gold = Hex("#F2B134");
         public static readonly Color KaelCloak = Hex("#C9913A");
         public static readonly Color KaelBody = Hex("#5A4636");
@@ -27,7 +26,6 @@ namespace DungeonRush.Systems
         public static readonly Color Ink = Hex("#0E0F16");
         public static readonly Color Ghost = Hex("#9CCBF0");
 
-        // Act I — The Crownhall (ice blue, frost, dim gold)
         public static readonly Color FrostFloor = Hex("#2E3646");
         public static readonly Color FrostWall = Hex("#4A5670");
         public static readonly Color FrostTrim = Hex("#6B7A99");
@@ -37,7 +35,6 @@ namespace DungeonRush.Systems
         public static readonly Color Moonlight = Hex("#A9C4FF");
         public static readonly Color DimGold = Hex("#7A6234");
 
-        // Act II — The Molten Forge (black iron, orange lava, red smoke)
         public static readonly Color IronFloor = Hex("#2A2422");
         public static readonly Color IronWall = Hex("#3B3330");
         public static readonly Color IronTrim = Hex("#5A4A40");
@@ -47,7 +44,6 @@ namespace DungeonRush.Systems
         public static readonly Color ForgeAmbientGround = Hex("#1A0E0A");
         public static readonly Color ForgeKey = Hex("#FFB27A");
 
-        // Act III — The Hollow Throne (violet-black storm; the Core is the only warm light)
         public static readonly Color VoidFloor = Hex("#1E1A28");
         public static readonly Color VoidWall = Hex("#2E2640");
         public static readonly Color VoidTrim = Hex("#4A3D66");
@@ -56,7 +52,6 @@ namespace DungeonRush.Systems
         public static readonly Color VoidAmbientGround = Hex("#100C18");
         public static readonly Color CoreWarm = Hex("#FFD27A");
 
-        // Enemies
         public static readonly Color Shade = Hex("#1C1826");
         public static readonly Color EnemyEyes = Hex("#9A66FF");
         public static readonly Color Husk = Hex("#6E5A3A");

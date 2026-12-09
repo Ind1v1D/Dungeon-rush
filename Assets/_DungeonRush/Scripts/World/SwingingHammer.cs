@@ -32,11 +32,9 @@ namespace DungeonRush.World
             float angle = Mathf.Sin((Time.time + offset) * Mathf.PI * 2f / period) * swingAngle;
             pivot.localRotation = Quaternion.Euler(0f, 0f, angle);
 
-            // Swoosh at the bottom of each swing.
             if (Mathf.Sign(angle) != Mathf.Sign(lastAngle)) AudioManager.Play(Sfx.Swing, 0.25f, 0.2f);
             lastAngle = angle;
 
-            // Only dangerous while moving fast (near the bottom of the arc).
             if (Mathf.Abs(angle) > swingAngle * 0.6f) return;
             Vector3 c = head.position;
 

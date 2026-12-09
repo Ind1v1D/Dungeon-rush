@@ -56,7 +56,7 @@ namespace DungeonRush.Player
                 if (creakAt > 0f && Time.time >= creakAt)
                 {
                     creakAt = 0f;
-                    AudioManager.Play(Sfx.BowCreak, 0.55f, 0.04f);   // the string pulled taut
+                    AudioManager.Play(Sfx.BowCreak, 0.55f, 0.04f);
                 }
                 if (Charge01 >= 1f && !chargeCuePlayed)
                 {

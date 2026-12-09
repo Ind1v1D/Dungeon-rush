@@ -73,11 +73,11 @@ namespace DungeonRush.EditorTools
         {
             EnsureFolder("Assets", "_DungeonRush");
             EnsureFolder(Root, "Generated");
+            foreach (string sub in new[] { GenMaterials, GenAnimators, GenEnemyData, GenPostProcessing, GenTextures }) EnsureGenFolder(sub);
             EnsureFolder(Root, "Scenes");
             Random.InitState(1234);
             KK.ResetCache();
             KN.ResetCache();
-            // Evaluate once up front so the "glTFast missing" error is logged before anything is built.
             bool kk = KK.Available, kn = KN.Available;
             if (!kk || !kn) Debug.LogError($"[Dungeon Rush] Building with greybox fallbacks (KayKit models: {(kk ? "OK" : "unavailable")}, Kenney models: {(kn ? "OK" : "unavailable")}). See the previous Console message for the fix.");
             BuildGameAssets();
@@ -89,7 +89,6 @@ namespace DungeonRush.EditorTools
             BuildCredits();
             BuildSandbox();
 
-            // Shipping scenes enabled; Sandbox (and the legacy prototype, if still present) listed but disabled.
             var buildScenes = new List<EditorBuildSettingsScene>
             {
                 new EditorBuildSettingsScene(Path(SceneNames.MainMenu), true),
@@ -125,8 +124,6 @@ namespace DungeonRush.EditorTools
 
         private static List<EnemyBase> W(params EnemyBase[] e) => e.ToList();
 
-        // ================================================================ ACT I — THE CROWNHALL
-
         private static void BuildAct1()
         {
             Scene scene = NewScene();
@@ -141,7 +138,6 @@ namespace DungeonRush.EditorTools
             Transform logic = Group("Logic");
             var wps = new List<Transform>();
 
-            // 1 — Snowed-in Gatehouse
             Dress(props, Room(level, "R1_Gatehouse", new Vector3(0f, 0f, 0f), 14f, 12f), 1, null, KK.D("barrel_large"), KK.D("crates_stacked"), null);
             Transform spawn = Group("PlayerSpawn", logic, new Vector3(0f, 0f, -3.5f));
             Brazier(props, new Vector3(-5f, 0f, -4f), true);
@@ -151,7 +147,6 @@ namespace DungeonRush.EditorTools
             StoryTrigger wake = StoryZone(logic, new Vector3(0f, 0f, -3.5f), new Vector3(6f, 4f, 6f), "a1_wake", true);
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 6f)));
 
-            // 2 — Frozen Corridor: inspect, read, light a brazier (it opens the door)
             Corridor(level, 6f, 10f);
             Dress(props, Room(level, "R2_FrozenCorridor", new Vector3(0f, 0f, 18f), 8f, 16f), 1, KK.D("keg"), null, KK.D("barrel_small_stack"), null);
             FrozenPerson(props, new Vector3(-2.6f, 0f, 14f), 90f, "guard_tomas", 1f, null, true, 5f);
@@ -167,7 +162,6 @@ namespace DungeonRush.EditorTools
             StoryZone(logic, new Vector3(0f, 0f, 12f), new Vector3(8f, 4f, 3f), "a1_corridor");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 24f)));
 
-            // 3 — Kitchen / Servants' Hall: light attack, combo
             Corridor(level, 26f, 30f);
             Dress(props, Room(level, "R3_Kitchen", new Vector3(0f, 0f, 38f), 16f, 16f), 1, null, null, null, null);
             Deco(props, PrimitiveType.Cube, "Table", new Vector3(-4f, 0.45f, 40f), new Vector3(4f, 0.9f, 1.4f), Prop, KK.D("table_long_decorated_A"), 90f);
@@ -188,7 +182,6 @@ namespace DungeonRush.EditorTools
             StoryZone(logic, new Vector3(0f, 0f, 31.5f), new Vector3(8f, 4f, 2f), "a1_kitchen");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 46f)));
 
-            // 4 — Collapsed Gallery: dodge roll (Frost Crawler)
             Corridor(level, 46f, 50f);
             Dress(props, Room(level, "R4_Gallery", new Vector3(0f, 0f, 59f), 18f, 18f), 1, KK.D("rubble_half"), null, null, KK.D("rubble_half"));
             for (int i = 0; i < 5; i++) Deco(props, PrimitiveType.Cube, "Rubble", new Vector3(Random.Range(-7f, 7f), 0.3f, Random.Range(52f, 66f)), new Vector3(Random.Range(0.6f, 1.4f), 0.6f, Random.Range(0.6f, 1.4f)), Stone, KK.D("rubble_half"), Random.Range(0f, 360f), 0.45f);
@@ -203,7 +196,6 @@ namespace DungeonRush.EditorTools
             StoryZone(logic, new Vector3(0f, 0f, 51.5f), new Vector3(8f, 4f, 2f), "a1_gallery");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 68f)));
 
-            // 5 — Guard Armory: bow, a switch across a chasm extends the bridge
             Corridor(level, 68f, 72f);
             RoomInfo r5 = Room(level, "R5_Armory", new Vector3(0f, 0f, 82f), 18f, 20f, 4f, 4f, 0f, 0f, false);
             FloorSlab(level, "FloorSouth", new Vector3(0f, 0f, 78f), 18f, 12f);
@@ -261,7 +253,6 @@ namespace DungeonRush.EditorTools
             wps.Add(Waypoint(logic, new Vector3(-6f, 0f, 76f)));
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 92f)));
 
-            // 6 — Cracked Chapel: heavy attack clears rubble; secret room behind a cracked wall
             Corridor(level, 92f, 96f);
             Dress(props, Room(level, "R6_Chapel", new Vector3(0f, 0f, 104f), 16f, 16f, 4f, 4f, 3f, 0f, true, 2f), 1, KK.D("candle_triple"), KK.D("candle_triple"), KK.D("shelf_small_candles"), KK.D("shelf_small_candles"));
             for (int row = 0; row < 3; row++)
@@ -301,12 +292,10 @@ namespace DungeonRush.EditorTools
             StoryZone(logic, new Vector3(0f, 0f, 97.5f), new Vector3(8f, 4f, 2f), "a1_chapel");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 112f)));
 
-            // 7 — Campfire Antechamber + the tutorial gate
             Corridor(level, 112f, 116f);
             Dress(props, Room(level, "R7_Antechamber", new Vector3(0f, 0f, 121f), 10f, 10f), 1, KK.D("keg"), KK.D("bed_floor"), KK.D("candle_triple"), KK.D("candle_triple"));
             Campfire(props, new Vector3(0f, 0f, 121f), "a1_c1");
             Door gate = Door(level, "Door_TutorialGate", new Vector3(0f, 0f, 126.5f), 4f, true);
-            // The frozen seal is part of the gate, so it sinks away with it.
             Prim(PrimitiveType.Cube, "IceSeal", new Vector3(0f, 1.5f, -0.35f), new Vector3(3.8f, 2.9f, 0.3f), IceMat, gate.transform, false);
             var seal = Group("FrozenSeal", props, new Vector3(0f, 0f, 125.2f));
             var tg = seal.gameObject.AddComponent<TutorialGate>();
@@ -315,7 +304,6 @@ namespace DungeonRush.EditorTools
             StoryZone(logic, new Vector3(0f, 0f, 117.5f), new Vector3(6f, 4f, 2f), "a1_campfire");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 126f)));
 
-            // 8 — The Throne Room: frozen court, echo scene, wave fight, Husk Knight
             Corridor(level, 126f, 130f);
             Dress(props, Room(level, "R8_ThroneRoom", new Vector3(0f, 0f, 144f), 26f, 28f, 3f, 4f), 1, null, null, null, KK.D("barrel_large_decorated"));
             foreach (float x in new[] { -8f, 8f })
@@ -326,7 +314,6 @@ namespace DungeonRush.EditorTools
                 ThroneDais(props, new Vector3(0f, 0f, 154.5f), 8f, 4f, 1);
                 Throne(props, new Vector3(0f, 0.5f, 155.6f), 180f, 1);
                 Carpet(props, new Vector3(0f, 0f, 141.5f), 3f, 19f, new Color(0.75f, 0.2f, 0.22f));
-                // Throne-room lighting from assets: lamp posts down the hall, candles on the dais.
                 foreach (float x in new[] { -11.5f, 11.5f })
                     foreach (float z in new[] { 140f, 150f })
                         KN.LampPost(props, new Vector3(x, 0f, z), new Color(1f, 0.78f, 0.5f), 3.2f);
@@ -340,7 +327,6 @@ namespace DungeonRush.EditorTools
                 Prim(PrimitiveType.Cube, "ThroneSeat", new Vector3(0f, 0.95f, 155.5f), new Vector3(2f, 0.9f, 1.6f), Gold, props);
                 Prim(PrimitiveType.Cube, "ThroneBack", new Vector3(0f, 2.2f, 156.3f), new Vector3(2f, 2.8f, 0.4f), Gold, props);
             }
-            // The dead hearth: lit by clearing the arena, not by E (requiresFire hides the prompt).
             Brazier hearthBrazier = Brazier(props, new Vector3(0f, 0f, 141f), false, false, "a1_hearth", 14f);
             hearthBrazier.requiresFire = true;
             hearthBrazier.name = "DeadHearth";
@@ -360,7 +346,6 @@ namespace DungeonRush.EditorTools
             Brazier(props, new Vector3(-11f, 0f, 133f), false, false, "a1_throne_b1");
             Brazier(props, new Vector3(11f, 0f, 133f), false, false, "a1_throne_b2");
 
-            // Echo: Cinder argues with her father at the throne.
             Transform echoRoot = Group("Echo_Throne", props);
             Material ghost = Ghost;
             GameObject ghostOrrin = FrozenPerson(echoRoot, new Vector3(0.8f, 0.5f, 154f), 200f, "echo_orrin", 1.35f, ghost, false, 0f);
@@ -384,7 +369,6 @@ namespace DungeonRush.EditorTools
             arena8.clearMessage = "The last of the cold falls still. The hearth catches.";
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 158f)));
 
-            // 9 — Behind the Throne: the Shard of Memory's gift, stairs down
             Corridor(level, 158f, 162f, 3f);
             Dress(props, Room(level, "R9_Stairs", new Vector3(0f, 0f, 168f), 10f, 12f, 0f, 3f), 1, KK.D("crates_stacked"), null, null, null);
             Transform stairs = Group("StairsDown", props, new Vector3(0f, 0f, 171.5f));
@@ -416,8 +400,6 @@ namespace DungeonRush.EditorTools
             Save(scene, SceneNames.Act1);
         }
 
-        // ================================================================ ACT II — THE MOLTEN FORGE
-
         private static void BuildAct2()
         {
             Scene scene = NewScene();
@@ -432,7 +414,6 @@ namespace DungeonRush.EditorTools
             Transform logic = Group("Logic");
             var wps = new List<Transform>();
 
-            // Entrance: the Shard of Will in a melted royal shield
             Dress(props, Room(level, "Entrance", new Vector3(0f, 0f, 0f), 12f, 12f), 2, null, KK.D("barrel_large"), KK.D("crates_stacked"), null);
             Transform spawn = Group("PlayerSpawn", logic, new Vector3(0f, 0f, -3.5f));
             Transform shieldProp = Group("MeltedShield", props, new Vector3(3.5f, 0f, 1.5f));
@@ -443,7 +424,6 @@ namespace DungeonRush.EditorTools
             StoryTrigger arrive = StoryZone(logic, new Vector3(0f, 0f, -3.5f), new Vector3(6f, 4f, 6f), "a2_arrive", true);
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 6f)));
 
-            // Zone A — Slag Gate: staff, fire-only braziers, imp swarm, lava vents
             Corridor(level, 6f, 10f);
             Dress(props, Room(level, "A_SlagGate", new Vector3(0f, 0f, 20f), 22f, 20f), 2, null, null, null, null);
             Transform pedestal = Group("StaffPedestal", props, new Vector3(-3f, 0f, 13f));
@@ -484,13 +464,11 @@ namespace DungeonRush.EditorTools
             wps.Add(Waypoint(logic, new Vector3(-3f, 0f, 13f)));
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 30f)));
 
-            // Campfire 1
             Corridor(level, 30f, 34f);
             Dress(props, Room(level, "Camp1", new Vector3(0f, 0f, 39f), 10f, 10f), 2, KK.D("box_stacked"), null, null, KK.D("barrel_small_stack"));
             Campfire(props, new Vector3(0f, 0f, 39f), "a2_c1");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 44f)));
 
-            // Zone B — Bellows Hall: cool the lava river, Ash Wraiths across it
             Corridor(level, 44f, 48f);
             Dress(props, Room(level, "B_BellowsHall", new Vector3(0f, 0f, 61f), 22f, 26f), 2, KK.D("crates_stacked"), null, null, KK.D("barrel_large"));
             var river = Group("LavaRiver", level, new Vector3(0f, 0f, 61f));
@@ -522,7 +500,6 @@ namespace DungeonRush.EditorTools
             wps.Add(Waypoint(logic, new Vector3(-8.5f, 0f, 55f)));
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 74f)));
 
-            // Campfire 2 + Shrine
             Corridor(level, 74f, 78f);
             Dress(props, Room(level, "Camp2_Shrine", new Vector3(0f, 0f, 84f), 14f, 12f), 2, KK.D("keg"), KK.D("barrel_small_stack"), null, null);
             Campfire(props, new Vector3(-3f, 0f, 84f), "a2_c2");
@@ -536,7 +513,6 @@ namespace DungeonRush.EditorTools
             Note(props, new Vector3(-5.5f, 0f, 88.5f), "n_queen_diary2");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 90f)));
 
-            // Zone C — Hammer Line: swinging hammers, Slag Brutes
             Corridor(level, 90f, 94f);
             Dress(props, Room(level, "C_HammerLine", new Vector3(0f, 0f, 108f), 12f, 28f), 2, null, null, null, null);
             float[] hz = { 100f, 108f, 116f };
@@ -555,13 +531,11 @@ namespace DungeonRush.EditorTools
             StoryZone(logic, new Vector3(0f, 0f, 96f), new Vector3(10f, 4f, 2f), "a2_hammers");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 122f)));
 
-            // Campfire 3
             Corridor(level, 122f, 126f);
             Dress(props, Room(level, "Camp3", new Vector3(0f, 0f, 131f), 10f, 10f), 2, KK.D("keg"), null, null, KK.D("box_stacked"));
             Campfire(props, new Vector3(0f, 0f, 131f), "a2_c3");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 136f)));
 
-            // Zone D — Royal Smelter: echo + Forge Sentinel mixed waves
             Corridor(level, 136f, 140f);
             Dress(props, Room(level, "D_RoyalSmelter", new Vector3(0f, 0f, 151f), 22f, 22f), 2, KK.D("crates_stacked"), null, KK.D("barrel_large"), KK.D("sword_shield_broken"));
             foreach (Vector3 v in new[] { new Vector3(-7f, 0f, 147f), new Vector3(7f, 0f, 155f) })
@@ -589,21 +563,18 @@ namespace DungeonRush.EditorTools
                 W(Sentinel(enemies, new Vector3(-3f, 0f, 158f)), Imp(enemies, new Vector3(3f, 0f, 157f)), Imp(enemies, new Vector3(5f, 0f, 156f)), Imp(enemies, new Vector3(1f, 0f, 158f)), Wraith(enemies, new Vector3(0f, 0f, 159f))));
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 162f)));
 
-            // Campfire 4 (before the boss door)
             Corridor(level, 162f, 166f);
             Dress(props, Room(level, "Camp4", new Vector3(0f, 0f, 171f), 10f, 10f), 2, KK.D("barrel_small"), null, null, KK.D("crates_stacked"));
             Campfire(props, new Vector3(0f, 0f, 171f), "a2_c4");
             StoryZone(logic, new Vector3(0f, 0f, 175f), new Vector3(6f, 4f, 2f), "a2_forgemaster");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 176f)));
 
-            // Zone E — Anvil Chamber: the Forgemaster
             Corridor(level, 176f, 180f);
             Dress(props, Room(level, "E_AnvilChamber", new Vector3(0f, 0f, 193.5f), 26f, 27f), 2, null, null, null, null);
             GameObject anvil = Prim(PrimitiveType.Cube, "Anvil", new Vector3(0f, 0.6f, 203f), new Vector3(3f, 1.2f, 1.5f), Iron, props);
             if (KN.Available)
             {
                 KN.Skin(anvil, "Survival/workbench-anvil.glb", KN.Mat("Survival", new Color(0.6f, 0.55f, 0.55f)));
-                // Boss-room light from assets: ember lamp posts along the walls, candles at the anvil.
                 foreach (float x in new[] { -12.2f, 12.2f })
                     foreach (float z in new[] { 188f, 199f })
                         KN.LampPost(props, new Vector3(x, 0f, z), new Color(1f, 0.55f, 0.25f), 3.2f);
@@ -750,8 +721,6 @@ namespace DungeonRush.EditorTools
             return boss;
         }
 
-        // ================================================================ ACT III — THE HOLLOW THRONE
-
         private static void BuildAct3()
         {
             Scene scene = NewScene();
@@ -766,7 +735,6 @@ namespace DungeonRush.EditorTools
             Transform logic = Group("Logic");
             var wps = new List<Transform>();
 
-            // Approach corridor: the family statues
             Dress(props, Room(level, "Approach", new Vector3(0f, 0f, 15f), 8f, 38f), 3, KK.H("skull_candle"), KK.H("candle_triple"), KK.H("lantern_standing"), KK.H("lantern_standing"));
             Transform spawn = Group("PlayerSpawn", logic, new Vector3(0f, 0f, -1f));
             Material statue = Mat("Statue", new Color(0.42f, 0.38f, 0.48f));
@@ -782,14 +750,12 @@ namespace DungeonRush.EditorTools
             StoryTrigger hope = StoryZone(logic, new Vector3(0f, 0f, 3f), new Vector3(8f, 4f, 3f), "a3_corridor", true);
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 34f)));
 
-            // Last campfire
             Corridor(level, 34f, 38f);
             Dress(props, Room(level, "LastCampfire", new Vector3(0f, 0f, 43f), 12f, 10f), 3, KK.H("coffin"), KK.H("gravestone"), null, KK.H("candle_triple"));
             Campfire(props, new Vector3(0f, 0f, 43f), "a3_c1");
             StoryZone(logic, new Vector3(0f, 0f, 40f), new Vector3(8f, 4f, 2f), "a3_campfire");
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 48f)));
 
-            // Boss arena at the cracked Core
             Corridor(level, 48f, 52f);
             Dress(props, Room(level, "HollowThrone", new Vector3(0f, 0f, 68f), 30f, 32f), 3, null, null, null, null);
             Transform core = Group("EmberCore", props, new Vector3(0f, 0f, 81f));
@@ -805,7 +771,6 @@ namespace DungeonRush.EditorTools
                 ThroneDais(props, new Vector3(0f, 0f, 77.6f), 7f, 3.2f, 3);
                 Throne(props, new Vector3(0f, 0.5f, 78f), 180f, 3);
                 Carpet(props, new Vector3(0f, 0f, 64f), 3f, 22f, new Color(0.35f, 0.22f, 0.5f));
-                // The Hollow Throne's light, all from assets: cold violet lamp posts, candles at the throne.
                 foreach (float x in new[] { -13.5f, 13.5f })
                     foreach (float z in new[] { 61.5f, 74.5f })
                         KN.LampPost(props, new Vector3(x, 0f, z), new Color(0.7f, 0.5f, 1f), 3.4f);
@@ -970,8 +935,6 @@ namespace DungeonRush.EditorTools
             return r;
         }
 
-        // ================================================================ throne, dais, carpet, stairs (assets)
-
         /// <summary>
         /// A throne built from asset pieces: a KayKit chair scaled up as the seat, a cushion
         /// (Furniture Bits pillow), a royal banner behind it and a sword-and-shield crest above.
@@ -982,7 +945,6 @@ namespace DungeonRush.EditorTools
             Transform root = Group("Throne", parent, pos);
             root.localRotation = Quaternion.Euler(0f, yaw, 0f);
             bool hollow = act == 3;
-            // Solid materials so the throne reads at a glance: gilded gold, or black-violet stone.
             Material seat = hollow
                 ? Mat("ThroneHollow", new Color(0.2f, 0.15f, 0.28f), 0.15f, 0.55f)
                 : Mat("ThroneGold", Palette.Gold, 0.45f, 0.65f);
@@ -1026,7 +988,6 @@ namespace DungeonRush.EditorTools
         /// </summary>
         private static void StairsDown(Transform stairs, Transform room)
         {
-            // The stairwell: the floor tile here vanishes when the stairs are revealed.
             var covered = new List<GameObject>();
             if (room != null)
             {
@@ -1041,7 +1002,6 @@ namespace DungeonRush.EditorTools
             stairs.gameObject.AddComponent<ToggleOnEnable>().hide = covered.ToArray();
 
             Material m = KKBuild.Env;
-            // Descends northward: top step level with the floor at the south edge.
             KN.PlaceBox(KN.KayKit(KK.D("stairs_walled")), stairs, new Vector3(0f, -2.25f, 1.5f), 180f, new Vector3(3.3f, 2.25f, 3f), m);
             Prim(PrimitiveType.Cube, "Dark", new Vector3(0f, -2.4f, 1.5f), new Vector3(3.6f, 0.1f, 3.4f), Dark, stairs, false);
             KKBuild.WallTorch(stairs, new Vector3(-1.55f, -0.6f, 2.2f), 90f);
@@ -1054,8 +1014,6 @@ namespace DungeonRush.EditorTools
             if (KK.Available) KKBuild.Prop(parent, kk, new Vector3(pos.x, 0f, pos.z), yaw, kkScale);
             else if (scale != Vector3.zero) Prim(type, name, pos, scale, mat, parent);
         }
-
-        // ================================================================ MENU, CREDITS, SANDBOX
 
         private static void BuildMainMenu()
         {

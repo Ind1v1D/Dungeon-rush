@@ -122,7 +122,7 @@ namespace DungeonRush.Core
             PlayerController player = PlayerController.Instance;
             if (player != null)
             {
-                if (player.TryGetComponent(out PlayerStats stats)) stats.SetBoon(Boon.None);   // shrine boons end on death
+                if (player.TryGetComponent(out PlayerStats stats)) stats.SetBoon(Boon.None);
                 player.RespawnAt(respawnPosition);
                 if (player.TryGetComponent(out PlayerFlask flask)) flask.Refill();
             }
@@ -138,7 +138,6 @@ namespace DungeonRush.Core
         /// <summary>Enemies (except arena/boss-managed ones) and crates come back.</summary>
         public static void ResetWorld()
         {
-            // Copy first: ResetToSpawn re-activates objects, which must not modify the list mid-loop.
             foreach (EnemyBase enemy in EnemyBase.All.ToArray())
                 if (enemy != null && !enemy.managedExternally) enemy.ResetToSpawn();
             foreach (BreakableCrate crate in BreakableCrate.All.ToArray())

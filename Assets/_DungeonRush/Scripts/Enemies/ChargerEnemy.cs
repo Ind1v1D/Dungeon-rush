@@ -54,7 +54,6 @@ namespace DungeonRush.Enemies
 
         protected override void TickTelegraph()
         {
-            // Keep the floor marker pointing where the charge will go.
             if (marker != null) marker.transform.rotation = Quaternion.LookRotation(transform.forward);
             if (marker != null) marker.transform.position = new Vector3(transform.position.x, 0.03f, transform.position.z) + transform.forward * data.specialSpeed * data.activeTime * 0.5f;
             if (Random.value < 0.3f) Vfx.Puff(transform.position + Vector3.up * 0.5f, new Color(0.7f, 0.9f, 1f), 0.2f);
@@ -68,7 +67,6 @@ namespace DungeonRush.Enemies
 
             if ((controller.collisionFlags & CollisionFlags.Sides) != 0 && stateTimer < data.activeTime - 0.08f && !attackLanded)
             {
-                // Hit a wall: dazed.
                 IsoCameraFollow.Shake(0.15f, 0.1f);
                 AudioManager.Play(Sfx.HeavyHit, 0.5f);
                 Vfx.Burst(transform.position + Vector3.up + transform.forward * 0.6f, new Color(0.8f, 0.9f, 1f), 12, 4f);

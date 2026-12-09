@@ -36,11 +36,9 @@ namespace DungeonRush.EditorTools
                 string[] args = Environment.GetCommandLineArgs();
                 for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-shotDir") return args[i + 1];
                 string s = SessionState.GetString(DirKey, "");
-                return string.IsNullOrEmpty(s) ? Path.Combine(Application.dataPath, "../Screenshots") : s;
+                return string.IsNullOrEmpty(s) ? Path.Combine(Application.dataPath, "../Docs/Screenshots") : s;
             }
         }
-
-        // ---------------------------------------------------------------- edit-mode environment shots
 
         public static void EnvShots()
         {
@@ -74,7 +72,6 @@ namespace DungeonRush.EditorTools
         private static void Shoot(string scene, (string name, Vector3 focus, float size)[] shots)
         {
             EditorSceneManager.OpenScene($"{BuildKit.SceneDir}/{scene}.unity");
-            // Reveal objects hidden until a story beat (stairs, lift) so they can be checked.
             foreach (string n in new[] { "StairsDown", "Lift" })
                 foreach (Transform t in Resources.FindObjectsOfTypeAll<Transform>())
                     if (t.name == n && t.gameObject.scene.IsValid())
@@ -119,8 +116,6 @@ namespace DungeonRush.EditorTools
             UnityEngine.Object.DestroyImmediate(tex);
             rt.Release();
         }
-
-        // ---------------------------------------------------------------- play-mode shots
 
         public static void PlayShots()
         {
@@ -175,7 +170,6 @@ namespace DungeonRush.EditorTools
                 Shot("p_upgrades");
                 if (GameUI.Instance != null) GameUI.Instance.CloseTop();
 
-                // Boss intro cutscene in Act II.
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Act2_Forge");
                 yield return new WaitForSecondsRealtime(1.2f);
                 Shot("p_act2_meet_will_a");
@@ -183,7 +177,6 @@ namespace DungeonRush.EditorTools
                 Shot("p_act2_meet_will_b");
                 yield return new WaitForSecondsRealtime(1.5f);
                 Shot("p_act2_meet_will_c");
-                // Boss intro on its own: reload with the shard meeting already seen.
                 GameSession.SetFlag("story_a2_arrive");
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Act2_Forge");
                 yield return new WaitForSecondsRealtime(4.5f);
@@ -210,7 +203,6 @@ namespace DungeonRush.EditorTools
 
             private void Shot(string name)
             {
-                // Overlay canvases don't render into a camera texture: show them through the camera.
                 Camera cam = Camera.main;
                 if (cam == null) return;
                 var changed = new List<Canvas>();

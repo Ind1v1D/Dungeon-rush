@@ -29,7 +29,6 @@ namespace DungeonRush.World
         {
             if (GameSession.HasFlag(persistentId) || !GameSettings.TutorialHints)
             {
-                // Replaying with hints off (or after a reload): no gate.
                 OpenGate(true);
             }
         }

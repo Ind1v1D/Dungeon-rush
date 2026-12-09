@@ -81,7 +81,6 @@ namespace DungeonRush.Player
 
         private void OnDamaged(DamageInfo info)
         {
-            // Interrupted before the heal lands: the charge is lost (plan: "can be interrupted").
             if (drinking != null)
             {
                 StopCoroutine(drinking);

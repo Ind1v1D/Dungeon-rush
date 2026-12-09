@@ -90,7 +90,6 @@ namespace DungeonRush.EditorTools
         /// </summary>
         public static GameObject Skin(GameObject prim, string rel, Material mat, float extraYaw = 0f)
         {
-            // The primitive's true size (a cylinder is 2 units tall, a cube 1).
             MeshFilter mf = prim.GetComponent<MeshFilter>();
             Vector3 meshSize = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size : Vector3.one;
             Vector3 size = Vector3.Scale(meshSize, prim.transform.lossyScale);
@@ -110,7 +109,8 @@ namespace DungeonRush.EditorTools
         public static Material Mat(string kit, Color tint, float emission = 0f, Color? emissionColor = null)
         {
             string key = $"KN_{kit}_{ColorUtility.ToHtmlStringRGBA(tint)}_{emission:0.##}";
-            string path = $"{BuildKit.Gen}/{key}.mat";
+            BuildKit.EnsureGenFolder(BuildKit.GenMaterials);
+            string path = $"{BuildKit.GenMaterials}/{key}.mat";
             Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
@@ -174,7 +174,6 @@ namespace DungeonRush.EditorTools
             float measure = fitHeight ? b.size.y : Mathf.Max(b.size.x, b.size.z);
             float s = measure > 0.0001f ? size / measure : 1f;
             go.transform.localScale = Vector3.one * s;
-            // Sit the model's base on the root (and centre it).
             go.transform.localPosition = new Vector3(-b.center.x * s, -b.min.y * s, -b.center.z * s);
             if (solid) KK.FitCollider(root, go, 0.85f);
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
@@ -210,8 +209,6 @@ namespace DungeonRush.EditorTools
             foreach (Renderer r in placed.GetComponentsInChildren<Renderer>()) y = Mathf.Max(y, r.bounds.max.y);
             return y;
         }
-
-        // ================================================================ fire & light props
 
         /// <summary>An animated fire light: flickers, sways (moving shadows).</summary>
         public static Light FireLight(Transform parent, Vector3 localPos, Color color, float range, float intensity, bool shadows = false)
@@ -259,7 +256,6 @@ namespace DungeonRush.EditorTools
         /// <summary>A tall lamp post with a lantern (Graveyard Kit) — standing light for big halls.</summary>
         public static GameObject LampPost(Transform parent, Vector3 pos, Color color, float height = 3f)
         {
-            // KayKit Halloween lantern post (matches the dungeon's art style), glowing lantern glass.
             Material m = KK.Atlas("LampPost_" + ColorUtility.ToHtmlStringRGB(color), KK.HalloweenTex, new Color(0.55f, 0.52f, 0.52f), 0f, 0.2f);
             GameObject p = Place(KayKit(KK.H("post_lantern")), parent, pos, Random.Range(0f, 360f), height, true, m, true);
             if (p == null) return null;

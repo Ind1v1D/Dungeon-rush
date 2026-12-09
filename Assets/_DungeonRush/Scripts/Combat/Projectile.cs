@@ -25,7 +25,7 @@ namespace DungeonRush.Combat
         public bool ignites;
         public float explodeRadius;
         public bool reflectable;
-        public float homing;            // degrees per second toward the player
+        public float homing;
         public Color trailColor = Color.white;
 
         public GameObject Owner { get; private set; }
@@ -85,7 +85,7 @@ namespace DungeonRush.Combat
                     FireFx.AttachFireballTrail(go, 0.9f, new Color(1f, 0.25f, 0.05f));
                     AddLight(go, new Color(1f, 0.35f, 0.1f), 3f).gameObject.AddComponent<LightFlicker>();
                     break;
-                default: // StormOrb
+                default:
                     p.team = Team.Enemy;
                     p.reflectable = true;
                     p.radius = 0.45f;
@@ -161,7 +161,6 @@ namespace DungeonRush.Combat
                     Team targetTeam = CombatUtil.TeamOf(col);
                     if (targetTeam == team && targetTeam != Team.Neutral) continue;
 
-                    // Spark Parry: send it back where it came from.
                     if (team == Team.Enemy && reflectable && col.GetComponentInParent<PlayerAbilities>() is PlayerAbilities pa && pa.TryParryProjectile(this))
                     {
                         Reflect();
@@ -182,7 +181,6 @@ namespace DungeonRush.Combat
                     continue;
                 }
 
-                // Hit something solid (wall, pillar).
                 Finish(point, true);
             }
 

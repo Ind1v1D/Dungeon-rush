@@ -23,18 +23,22 @@ namespace DungeonRush.EditorTools
     public static class BuildKit
     {
         public const string Root = "Assets/_DungeonRush";
+        /// <summary>Root of all builder output. Each kind of asset has its own subfolder below.</summary>
         public const string Gen = Root + "/Generated";
+        public const string GenMaterials = Gen + "/Materials";
+        public const string GenAnimators = Gen + "/Animators";
+        public const string GenEnemyData = Gen + "/EnemyData";
+        public const string GenPostProcessing = Gen + "/PostProcessing";
+        public const string GenTextures = Gen + "/Textures";
         public const string SceneDir = Root + "/Scenes";
 
-        // Current act's surface materials (set by UseAct).
         public static Material Floor, Wall, Trim, Prop;
         private static int actIndex;
 
-        // ================================================================ materials
-
         public static Material Mat(string name, Color color, float emission = 0f, float smoothness = 0.12f)
         {
-            string path = $"{Gen}/M_{name}.mat";
+            EnsureGenFolder(GenMaterials);
+            string path = $"{GenMaterials}/M_{name}.mat";
             Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
@@ -147,11 +151,11 @@ namespace DungeonRush.EditorTools
             a.uiDivider = UiSprite("Default/Divider Fade/divider-fade-000.png", false);
 
             Texture2D soft = SoftDot();
-            Material particles = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_Particles.mat");
+            Material particles = AssetDatabase.LoadAssetAtPath<Material>(GenMaterials + "/M_Particles.mat");
             if (particles == null)
             {
                 particles = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-                AssetDatabase.CreateAsset(particles, Gen + "/M_Particles.mat");
+                AssetDatabase.CreateAsset(particles, GenMaterials + "/M_Particles.mat");
             }
             particles.SetTexture("_BaseMap", soft);
             particles.SetFloat("_Surface", 1f);
@@ -165,15 +169,15 @@ namespace DungeonRush.EditorTools
             EditorUtility.SetDirty(particles);
             a.particleMaterial = particles;
 
-            Material additive = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_ParticlesAdditive.mat");
+            Material additive = AssetDatabase.LoadAssetAtPath<Material>(GenMaterials + "/M_ParticlesAdditive.mat");
             if (additive == null)
             {
                 additive = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-                AssetDatabase.CreateAsset(additive, Gen + "/M_ParticlesAdditive.mat");
+                AssetDatabase.CreateAsset(additive, GenMaterials + "/M_ParticlesAdditive.mat");
             }
             additive.SetTexture("_BaseMap", soft);
             additive.SetFloat("_Surface", 1f);
-            additive.SetFloat("_Blend", 2f);   // additive
+            additive.SetFloat("_Blend", 2f);
             additive.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
             additive.SetFloat("_DstBlend", (float)BlendMode.One);
             additive.SetFloat("_ZWrite", 0f);
@@ -212,7 +216,8 @@ namespace DungeonRush.EditorTools
 
         private static Texture2D SoftDot()
         {
-            string path = Gen + "/T_SoftDot.asset";
+            EnsureGenFolder(GenTextures);
+            string path = GenTextures + "/T_SoftDot.asset";
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (tex != null) return tex;
             tex = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
@@ -228,8 +233,6 @@ namespace DungeonRush.EditorTools
             return tex;
         }
 
-        // ================================================================ primitives
-
         public static GameObject Prim(PrimitiveType type, string name, Vector3 pos, Vector3 scale, Material mat, Transform parent,
             bool collider = true, Vector3? euler = null)
         {
@@ -243,7 +246,6 @@ namespace DungeonRush.EditorTools
             if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
             else if (type == PrimitiveType.Cylinder)
             {
-                // Squashed cylinders keep a capsule collider that turns into an invisible dome: use a box.
                 Object.DestroyImmediate(go.GetComponent<Collider>());
                 go.AddComponent<BoxCollider>();
             }
@@ -263,10 +265,8 @@ namespace DungeonRush.EditorTools
             if (KK.Available) return KKBuild.Wall(parent, name, center, size);
             GameObject w = Prim(PrimitiveType.Cube, name, center, size, Wall, parent);
             w.AddComponent<FadeableWall>();
-            // Baseboard trim (art bible: no bare wall-floor joins).
             Vector3 trimSize = new Vector3(size.x + 0.12f, 0.35f, size.z + 0.12f);
             Prim(PrimitiveType.Cube, "Trim", new Vector3(center.x, 0.17f, center.z), trimSize, Trim, parent, false);
-            // Cap stone on top.
             Prim(PrimitiveType.Cube, "Cap", new Vector3(center.x, center.y + size.y * 0.5f + 0.08f, center.z),
                 new Vector3(size.x + 0.15f, 0.16f, size.z + 0.15f), Trim, w.transform.parent, false).AddComponent<FadeableWall>();
             return w;
@@ -298,7 +298,6 @@ namespace DungeonRush.EditorTools
             SideZ(t, "East", center.x + width * 0.5f + 0.5f, center.z, depth, east, eastOffset, h);
             SideZ(t, "West", center.x - width * 0.5f - 0.5f, center.z, depth, west, 0f, h);
 
-            // Corner pillars for silhouette.
             foreach (float sx in new[] { -1f, 1f })
                 foreach (float sz in new[] { -1f, 1f })
                     if (KK.Available) KKBuild.Pillar(t, new Vector3(center.x + sx * (width * 0.5f + 0.5f), 0f, center.z + sz * (depth * 0.5f + 0.5f)), 3.4f, 1.4f);
@@ -359,8 +358,6 @@ namespace DungeonRush.EditorTools
             WallBlock(t, "Side_W", new Vector3(x - width * 0.5f - 0.5f, 1.5f, cz), new Vector3(1f, 3f, len));
             WallBlock(t, "Side_E", new Vector3(x + width * 0.5f + 0.5f, 1.5f, cz), new Vector3(1f, 3f, len));
         }
-
-        // ================================================================ interactive pieces
 
         public static Door Door(Transform parent, string name, Vector3 pos, float width, bool alongX = true, string id = null, bool startsOpen = false)
         {
@@ -595,8 +592,6 @@ namespace DungeonRush.EditorTools
             return s;
         }
 
-        // ================================================================ player
-
         public static PlayerController SpawnPlayer(Vector3 pos)
         {
             var player = new GameObject("Player") { tag = "Player" };
@@ -618,7 +613,6 @@ namespace DungeonRush.EditorTools
             Prim(PrimitiveType.Sphere, "Hood", new Vector3(0f, 1.0f, -0.07f), new Vector3(0.52f, 0.5f, 0.5f), cloak, visual, false);
             Prim(PrimitiveType.Cube, "Pauldron", new Vector3(0f, 0.55f, 0f), new Vector3(0.95f, 0.18f, 0.55f), Gold, visual, false);
             Prim(PrimitiveType.Sphere, "EmberCore", new Vector3(0f, 0.3f, 0.33f), Vector3.one * 0.22f, Ember, visual, false);
-            // Kael carries a little warmth: the player is always lit.
             PointLight(visual, new Vector3(0f, 0.6f, 0.3f), new Color(1f, 0.7f, 0.4f), 5f, 1.4f);
 
             Transform pivot = Group("WeaponPivot", visual, new Vector3(0.32f, 0.05f, 0.1f));
@@ -691,13 +685,12 @@ namespace DungeonRush.EditorTools
             return pc;
         }
 
-        // ================================================================ enemies
-
         private static EnemyData Data(string name, System.Action<EnemyData> setup)
         {
-            string path = $"{Gen}/ED_{name}.asset";
+            EnsureGenFolder(GenEnemyData);
+            string path = $"{GenEnemyData}/ED_{name}.asset";
             EnemyData data = AssetDatabase.LoadAssetAtPath<EnemyData>(path);
-            if (data != null) return data;   // keep Inspector tuning across rebuilds
+            if (data != null) return data;
             data = ScriptableObject.CreateInstance<EnemyData>();
             setup(data);
             AssetDatabase.CreateAsset(data, path);
@@ -886,8 +879,6 @@ namespace DungeonRush.EditorTools
             return Finish<BruteEnemy>(e, BruteData, v);
         }
 
-        // ================================================================ scene setup
-
         public static Camera IsoCamera(Transform target, Color background)
         {
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -924,7 +915,8 @@ namespace DungeonRush.EditorTools
             key.shadows = LightShadows.Soft;
             key.transform.rotation = Quaternion.Euler(keyEuler);
 
-            string path = $"{Gen}/VP_{profileName}.asset";
+            EnsureGenFolder(GenPostProcessing);
+            string path = $"{GenPostProcessing}/VP_{profileName}.asset";
             if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(path) != null) AssetDatabase.DeleteAsset(path);
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(profile, path);
@@ -983,7 +975,7 @@ namespace DungeonRush.EditorTools
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.2f), new GradientAlphaKey(0.9f, 0.8f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
             var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_Particles.mat");
+            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(GenMaterials + "/M_Particles.mat");
             if (follow) go.AddComponent<FollowPlayer>().offset = new Vector3(0f, gravity > 0f ? 7f : 0.2f, 0f);
         }
 
@@ -1015,6 +1007,16 @@ namespace DungeonRush.EditorTools
         public static void EnsureFolder(string parent, string name)
         {
             if (!AssetDatabase.IsValidFolder(parent + "/" + name)) AssetDatabase.CreateFolder(parent, name);
+        }
+
+        /// <summary>Creates a folder such as Generated/Materials (and its parents) if it is missing.</summary>
+        public static void EnsureGenFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            int slash = path.LastIndexOf('/');
+            string parent = path.Substring(0, slash);
+            EnsureGenFolder(parent);
+            AssetDatabase.CreateFolder(parent, path.Substring(slash + 1));
         }
     }
 }

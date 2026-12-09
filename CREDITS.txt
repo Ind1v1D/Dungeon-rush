@@ -28,6 +28,14 @@ Kenney - Mini Dungeon (coin used for ember drops)             by Kenney         
 Kenney - Fantasy UI Borders (HUD and menu frames)             by Kenney                   License: CC0 1.0
   https://kenney.nl/assets  — license files are kept in Assets/ThirdParty/Kenney/<kit>/.
 
+Fonts
+-----
+Pirata One  by Rodrigo Fuenzalida & Nicolas Massi   License: SIL OFL 1.1
+  https://fonts.google.com/specimen/Pirata+One
+Cormorant   by Christian Thalmann (Catharsis Fonts)  License: SIL OFL 1.1
+  https://github.com/CatharsisFonts/Cormorant
+  License files are kept next to the fonts in Assets/_DungeonRush/Resources/Fonts/.
+
 Unity packages
 --------------
 Unity glTFast (com.unity.cloud.gltfast) — imports the KayKit glTF/GLB models.

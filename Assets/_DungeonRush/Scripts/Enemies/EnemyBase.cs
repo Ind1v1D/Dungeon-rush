@@ -62,7 +62,6 @@ namespace DungeonRush.Enemies
 
         private static readonly Collider[] HitBuffer = new Collider[16];
 
-        // Keeps the static list clean when "Enter Play Mode Options" skips domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => All.Clear();
 
@@ -73,6 +72,7 @@ namespace DungeonRush.Enemies
             health.team = Team.Enemy;
             TryGetComponent(out flash);
             anim = GetComponentInChildren<CharacterAnimator>();
+            if (anim != null && !anim.Animates) anim = null;
             if (visual == null && transform.childCount > 0) visual = transform.GetChild(0);
             if (visual != null) visualRestPos = visual.localPosition;
 
@@ -94,8 +94,6 @@ namespace DungeonRush.Enemies
         {
             All.Remove(this);
         }
-
-        // ---------------------------------------------------------------- state machine
 
         protected virtual void Update()
         {
@@ -156,7 +154,7 @@ namespace DungeonRush.Enemies
         protected virtual float TelegraphTurnFactor => 0.5f;
 
         /// <summary>Playback speed of the attack clip (KayKit swings last ~1 s).</summary>
-        protected virtual float AttackAnimSpeed => 1.6f;   // tracks slowly, so a late roll still works
+        protected virtual float AttackAnimSpeed => 1.6f;
 
         /// <summary>Default: walk at the player, start the telegraph when close enough.</summary>
         protected virtual void TickChase()
@@ -223,8 +221,6 @@ namespace DungeonRush.Enemies
             return false;
         }
 
-        // ---------------------------------------------------------------- reactions
-
         /// <summary>Return true to block a hit completely (shields, out-of-reach flyers).</summary>
         protected virtual bool BlocksHit(DamageInfo info) => false;
 
@@ -263,7 +259,6 @@ namespace DungeonRush.Enemies
             if (anim != null) anim.Death();
 
             PlayerController p = PlayerController.Instance;
-            // Embers burst out as coins that fly to Kael.
             World.EmberPickup.SpawnBurst(transform.position + Vector3.up * 1f, data.emberReward, 0f);
             AudioManager.Play(Sfx.EnemyDeath, 0.7f);
             Vfx.Burst(transform.position + Vector3.up, new Color(1f, 0.6f, 0.2f), 14 + data.emberReward / 2, 4f, 0.18f, 0.9f);
@@ -279,7 +274,6 @@ namespace DungeonRush.Enemies
         {
             if (anim != null)
             {
-                // Animated: fall over, lie still a moment, then sink into the floor.
                 yield return new WaitForSeconds(1.3f);
                 Vector3 start = transform.position;
                 float s = 0f;
@@ -350,8 +344,6 @@ namespace DungeonRush.Enemies
             if (CurrentState == State.Idle) Enter(State.Chase);
         }
 
-        // ---------------------------------------------------------------- helpers
-
         protected void Face(Vector3 direction, float speedMultiplier)
         {
             if (direction.sqrMagnitude < 0.0001f) return;
@@ -363,7 +355,6 @@ namespace DungeonRush.Enemies
         protected Vector3 Steer(Vector3 desired)
         {
             Vector3 dir = desired + Separation();
-            // Whisker: if something solid is right ahead, slide sideways along it.
             Vector3 origin = transform.position + Vector3.up * 0.9f;
             if (desired.sqrMagnitude > 0.001f &&
                 Physics.SphereCast(origin, 0.35f, desired.normalized, out RaycastHit hit, 1.4f, ~0, QueryTriggerInteraction.Ignore) &&
@@ -400,7 +391,8 @@ namespace DungeonRush.Enemies
             float amp = speed > 0.1f ? 0.08f : 0.03f;
             visual.localPosition = visualRestPos + Vector3.up * Mathf.Abs(Mathf.Sin(bob)) * amp;
             float lean = CurrentState == State.Telegraph ? -12f : CurrentState == State.Attack ? 15f : 0f;
-            visual.localRotation = Quaternion.Euler(lean, 0f, 0f);
+            float sway = Mathf.Sin(bob * 0.5f) * (speed > 0.1f ? 6f : 1.5f);
+            visual.localRotation = Quaternion.Euler(lean, 0f, sway);
         }
 
         protected void ClearTint()

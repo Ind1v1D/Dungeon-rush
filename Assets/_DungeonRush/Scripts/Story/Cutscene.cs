@@ -27,7 +27,7 @@ namespace DungeonRush.Story
         private CanvasGroup titleGroup;
         private Text titleText, subtitleText;
         private Image flash;
-        private float bars;        // 0..1
+        private float bars;
         private float barsTarget;
 
         private const float BarHeight = 120f;
@@ -58,8 +58,6 @@ namespace DungeonRush.Story
             if (instance == this) { instance = null; Active = false; }
         }
 
-        // ---------------------------------------------------------------- UI
-
         private void Build()
         {
             Canvas c = UIFactory.CreateCanvas("CutsceneCanvas", 9, transform);
@@ -85,9 +83,8 @@ namespace DungeonRush.Story
             band.sprite = null;
             band.raycastTarget = false;
 
-            titleText = UIFactory.Label(title, "Title", "", 84, UIFactory.Gold, TextAnchor.MiddleCenter);
+            titleText = UIFactory.Title(title, "Title", "", 84, UIFactory.Gold, TextAnchor.MiddleCenter);
             UIFactory.Place(titleText.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(0f, 110f));
-            titleText.fontStyle = FontStyle.Bold;
             var outline = titleText.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(0.35f, 0.12f, 0.02f, 0.9f);
             outline.effectDistance = new Vector2(3f, -3f);
@@ -96,7 +93,6 @@ namespace DungeonRush.Story
             UIFactory.Place(subtitleText.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -52f), new Vector2(0f, 44f));
             subtitleText.fontStyle = FontStyle.Italic;
 
-            // Ornament lines either side of the subtitle (Kenney Fantasy UI divider).
             Sprite div = GameAssets.Instance != null ? GameAssets.Instance.uiDivider : null;
             for (int s = -1; s <= 1; s += 2)
             {
@@ -123,8 +119,6 @@ namespace DungeonRush.Story
             }
         }
 
-        // ---------------------------------------------------------------- building blocks
-
         private static void Run(IEnumerator sequence)
         {
             Cutscene cs = Instance;
@@ -136,7 +130,6 @@ namespace DungeonRush.Story
 
         private IEnumerator Wrap(IEnumerator sequence)
         {
-            // Cutscenes never overlap: a later one waits for the current one to finish.
             queued++;
             Active = true;
             while (playing) yield return null;
@@ -145,7 +138,7 @@ namespace DungeonRush.Story
             yield return sequence;
             queued--;
             playing = false;
-            if (queued > 0) yield break;   // the next one keeps the bars and framing
+            if (queued > 0) yield break;
             barsTarget = 0f;
             IsoCameraFollow.ClearFocus(0.7f);
             titleGroup.alpha = 0f;
@@ -161,7 +154,6 @@ namespace DungeonRush.Story
 
         private IEnumerator TitleCard(string title, string subtitle, float hold, Color colour)
         {
-            // Let the act's opening banner finish first so the two titles never overlap.
             while (!string.IsNullOrEmpty(HudMessages.BannerText) && Time.unscaledTime - HudMessages.BannerStart < HudMessages.BannerDuration)
                 yield return null;
             titleText.text = title;
@@ -201,8 +193,6 @@ namespace DungeonRush.Story
             flash.color = c;
         }
 
-        // ---------------------------------------------------------------- scenes
-
         /// <summary>
         /// Kael faces a boss. Full version (first time): bars, the camera glides to the boss, it roars,
         /// its title card, the dialogue, then back to Kael. Short version (retries): title card only.
@@ -219,7 +209,6 @@ namespace DungeonRush.Story
                 PlayerController p = PlayerController.Instance;
                 if (p != null)
                 {
-                    // Start between Kael and the boss, then push in on the boss.
                     IsoCameraFollow.FocusOn(Vector3.Lerp(p.transform.position, boss.transform.position, 0.5f), 8.5f, 0.5f);
                     yield return Wait(0.9f);
                 }

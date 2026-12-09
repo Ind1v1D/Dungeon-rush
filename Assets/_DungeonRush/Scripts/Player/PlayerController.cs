@@ -25,7 +25,7 @@ namespace DungeonRush.Player
         [Header("Movement")]
         public float moveSpeed = 6f;
         public float acceleration = 45f;
-        public float turnSpeed = 1080f;      // degrees per second
+        public float turnSpeed = 1080f;
         public float gravity = -30f;
 
         [Header("Dodge roll")]
@@ -94,6 +94,7 @@ namespace DungeonRush.Player
             stats = GetComponent<PlayerStats>();
             TryGetComponent(out flash);
             if (anim == null) anim = GetComponentInChildren<CharacterAnimator>();
+            if (anim != null && !anim.Animates) anim = null;
 
             if (visual != null)
             {
@@ -115,8 +116,6 @@ namespace DungeonRush.Player
         {
             if (Instance == this) Instance = null;
         }
-
-        // ---------------------------------------------------------------- public API
 
         /// <summary>Blocks new actions for a while and slows movement (used by attacks, flask).</summary>
         public void LockActions(float duration, float moveMultiplier = 0f)
@@ -167,8 +166,6 @@ namespace DungeonRush.Player
             stamina.Refill();
         }
 
-        // ---------------------------------------------------------------- update
-
         private void Update()
         {
             if (cam == null) cam = Camera.main;
@@ -183,7 +180,7 @@ namespace DungeonRush.Player
                 }
             }
 
-            if (IsRolling || IsDashing) return; // the coroutine moves the character
+            if (IsRolling || IsDashing) return;
 
             Vector3 desired = Vector3.zero;
             if (!IsDead)
@@ -260,8 +257,6 @@ namespace DungeonRush.Player
             transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * Time.deltaTime);
         }
 
-        // ---------------------------------------------------------------- roll & dash
-
         private void TryRoll()
         {
             if (!stamina.TryUse(rollStaminaCost)) return;
@@ -277,7 +272,7 @@ namespace DungeonRush.Player
         private IEnumerator RollRoutine(Vector3 direction, float distance, float duration, float iframes, bool shadow)
         {
             IsRolling = true;
-            actionLockUntil = 0f;           // a roll cancels attack recovery
+            actionLockUntil = 0f;
             RollStarted?.Invoke();
             health.Invulnerable = true;
             SnapFace(direction);
@@ -288,7 +283,7 @@ namespace DungeonRush.Player
             while (t < duration)
             {
                 float progress = t / duration;
-                float ease = 1.33f * (1f - progress * 0.5f);   // fast start, slower end; averages ~1
+                float ease = 1.33f * (1f - progress * 0.5f);
                 controller.Move((direction * speed * ease + Vector3.down * 2f) * Time.deltaTime);
 
                 if (visual != null && anim == null) visual.localRotation = visualRestRotation * Quaternion.Euler(360f * progress, 0f, 0f);
@@ -335,7 +330,6 @@ namespace DungeonRush.Player
                 if (t >= nextBurn)
                 {
                     nextBurn += 0.04f;
-                    // Fire trail: anything the dash passes through gets singed once.
                     foreach (Collider c in Physics.OverlapSphere(transform.position + Vector3.up, 1.3f, ~0, QueryTriggerInteraction.Ignore))
                     {
                         if (c.transform.IsChildOf(transform)) continue;
@@ -350,14 +344,11 @@ namespace DungeonRush.Player
                 yield return null;
             }
 
-            // A few extra i-frames so the player can land safely on the far side of lava.
             yield return new WaitForSeconds(0.1f);
             health.Invulnerable = false;
             planarVelocity = direction * moveSpeed * 0.6f;
             IsDashing = false;
         }
-
-        // ---------------------------------------------------------------- damage
 
         private void OnDamaged(DamageInfo info)
         {

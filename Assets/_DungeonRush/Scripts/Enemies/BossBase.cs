@@ -64,6 +64,7 @@ namespace DungeonRush.Enemies
             health.Blocked += OnBlocked;
             TryGetComponent(out flash);
             anim = GetComponentInChildren<CharacterAnimator>();
+            if (anim != null && !anim.Animates) anim = null;
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
             if (visual != null) visualRest = visual.localPosition;
@@ -180,7 +181,7 @@ namespace DungeonRush.Enemies
             Defeated = true;
             Engaged = false;
             StopAllCoroutines();
-            Ground();   // killed mid-leap (controller disabled, in the air): put him back on the floor
+            Ground();
             if (flash != null) flash.SetTint(Color.white, 0f);
             if (anim != null) anim.Death();
             foreach (EnemyBase m in minions ?? Array.Empty<EnemyBase>())
@@ -209,7 +210,7 @@ namespace DungeonRush.Enemies
 
         protected virtual void OnDeathFinished()
         {
-            if (anim != null) return;   // animated bosses stay down on the floor
+            if (anim != null) return;
             gameObject.SetActive(false);
         }
 
@@ -226,8 +227,6 @@ namespace DungeonRush.Enemies
                 visual.localPosition = visualRest + Vector3.up * Mathf.Abs(Mathf.Sin(Time.time * (2f + speed))) * 0.08f;
             }
         }
-
-        // ---------------------------------------------------------------- helpers for brains
 
         protected PlayerController Player => PlayerController.Instance;
 

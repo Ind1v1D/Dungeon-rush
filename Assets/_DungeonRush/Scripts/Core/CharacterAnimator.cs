@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DungeonRush.Core
@@ -8,6 +9,8 @@ namespace DungeonRush.Core
     /// Heavy, Roll, Hit, Death, Cast, Shoot...). Gameplay code says what is happening; this picks
     /// and cross-fades the clip. The builder creates one AnimatorController per character with
     /// these state names (missing states fall back to Idle), so gameplay never touches clip names.
+    /// If the Animator lost its controller (older builds left every enemy of a type but the last one
+    /// without it), the controller is borrowed at runtime from another character with the same model.
     /// </summary>
     public class CharacterAnimator : MonoBehaviour
     {
@@ -22,21 +25,81 @@ namespace DungeonRush.Core
         private string locomotion = "Idle";
         private float actionUntil = -1f;
         private Coroutine deathRoutine;
+        private bool resolved;
+
+        private static readonly Dictionary<string, RuntimeAnimatorController> Shared = new Dictionary<string, RuntimeAnimatorController>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Shared.Clear();
+
+        /// <summary>True when there is an Animator with a controller, i.e. clips will actually play.</summary>
+        public bool Animates => EnsureController();
 
         private void Awake()
         {
-            if (animator == null) animator = GetComponentInChildren<Animator>();
-            if (animator != null)
-            {
-                animator.applyRootMotion = false;
-                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            }
+            EnsureController();
         }
 
         private void OnEnable()
         {
             current = null;
+            if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null) animator.Rebind();
             if (!IsDead) Play("Idle", true, 1f);
+        }
+
+        /// <summary>
+        /// Finds the Animator, forces sane settings (no root motion, always animate) and makes sure it
+        /// has a controller, borrowing one from a character with the same root and model name if not.
+        /// </summary>
+        public bool EnsureController()
+        {
+            if (animator == null) animator = GetComponentInChildren<Animator>(true);
+            if (animator == null) return false;
+            if (!resolved)
+            {
+                resolved = true;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                if (animator.runtimeAnimatorController == null)
+                {
+                    bool unique = GetComponentInParent<Enemies.BossBase>() != null || GetComponentInParent<Player.PlayerController>() != null;
+                    RuntimeAnimatorController found = unique ? null : FindShared();
+                    if (found != null)
+                    {
+                        animator.runtimeAnimatorController = found;
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[Dungeon Rush] {name}: Animator on '{animator.name}' has no controller and none could be borrowed; using procedural motion.", this);
+                    }
+                }
+                if (animator.runtimeAnimatorController != null) Shared[Key(this)] = animator.runtimeAnimatorController;
+            }
+            return animator.runtimeAnimatorController != null;
+        }
+
+        private static string Clean(string n)
+        {
+            n = n.Replace("(Clone)", "");
+            int i = n.IndexOf(" (");
+            return (i > 0 ? n.Substring(0, i) : n).Trim();
+        }
+
+        private static string Key(CharacterAnimator c) => Clean(c.name) + "|" + Clean(c.animator.name);
+
+        private RuntimeAnimatorController FindShared()
+        {
+            string key = Key(this);
+            if (Shared.TryGetValue(key, out RuntimeAnimatorController cached) && cached != null) return cached;
+            RuntimeAnimatorController sameModel = null;
+            foreach (CharacterAnimator other in FindObjectsByType<CharacterAnimator>(FindObjectsInactive.Include))
+            {
+                if (other == this || other.animator == null || other.animator.runtimeAnimatorController == null) continue;
+                if (Key(other) == key) return other.animator.runtimeAnimatorController;
+                if (sameModel == null && Clean(other.animator.name) == Clean(animator.name) && other.GetComponent<Enemies.BossBase>() == null && other.GetComponentInParent<Player.PlayerController>() == null)
+                    sameModel = other.animator.runtimeAnimatorController;
+            }
+            return sameModel;
         }
 
         /// <summary>Set every frame from movement speed (m/s).</summary>
@@ -64,7 +127,6 @@ namespace DungeonRush.Core
 
         private IEnumerator HoldDeathPose()
         {
-            // KayKit clips loop, so after the fall switch to the static "lying" pose.
             yield return new WaitForSeconds(0.95f);
             if (IsDead && Has("DeathPose")) Play("DeathPose", true, 1f);
         }
@@ -77,7 +139,7 @@ namespace DungeonRush.Core
             if (animator != null && animator.isActiveAndEnabled) Play("Idle", true, 1f);
         }
 
-        public bool Has(string state) => animator != null && animator.runtimeAnimatorController != null && animator.HasState(0, Animator.StringToHash(state));
+        public bool Has(string state) => animator != null && animator.runtimeAnimatorController != null && animator.isInitialized && animator.HasState(0, Animator.StringToHash(state));
 
         private void Update()
         {

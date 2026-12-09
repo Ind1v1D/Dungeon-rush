@@ -15,7 +15,7 @@ namespace DungeonRush.World
         public enum ShapeType { Box, Circle }
 
         public ShapeType shape = ShapeType.Box;
-        public Vector3 size = new Vector3(4f, 1f, 4f);   // Box: local size; Circle: x = radius
+        public Vector3 size = new Vector3(4f, 1f, 4f);
         public float damagePerTick = 10f;
         public float tickInterval = 0.4f;
         public bool hurtsEnemies = true;
@@ -23,7 +23,7 @@ namespace DungeonRush.World
         public Renderer surface;
         public Material hotMaterial;
         public Material coolMaterial;
-        public float lifetime;   // > 0 for temporary puddles
+        public float lifetime;
 
         private float nextTick;
         private float age;
@@ -92,7 +92,7 @@ namespace DungeonRush.World
             if (!hurtsEnemies) return;
             foreach (EnemyBase e in EnemyBase.All)
             {
-                if (e == null || !e.IsAlive || e is ImpEnemy) continue;   // imps are fire creatures
+                if (e == null || !e.IsAlive || e is ImpEnemy) continue;
                 if (Contains(e.transform.position))
                     e.Health.TakeDamage(new DamageInfo(damagePerTick, gameObject, Vector3.zero, 0f, false, DamageKind.Hazard));
             }

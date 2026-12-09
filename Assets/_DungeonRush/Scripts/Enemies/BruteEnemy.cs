@@ -30,7 +30,6 @@ namespace DungeonRush.Enemies
 
         protected override void TickTelegraph()
         {
-            // Keep the marker honest: the slam lands where the marker is, even if it turns a bit.
             if (Random.value < 0.4f) Vfx.Puff(transform.position + Vector3.up * 2.2f, new Color(1f, 0.4f, 0.1f), 0.25f);
         }
 

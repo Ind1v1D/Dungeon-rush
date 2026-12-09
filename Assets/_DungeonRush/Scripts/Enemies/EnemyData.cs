@@ -22,14 +22,14 @@ namespace DungeonRush.Enemies
         public float loseRange = 15f;
 
         [Header("Attack")]
-        public float attackRange = 1.8f;      // starts the telegraph inside this distance
+        public float attackRange = 1.8f;
         public float damage = 12f;
-        public float attackReach = 1.2f;      // how far in front the hit sphere sits
+        public float attackReach = 1.2f;
         public float attackRadius = 1.1f;
         public float knockback = 6f;
-        public float telegraphTime = 0.6f;    // the "tell": glows before striking
+        public float telegraphTime = 0.6f;
         public float activeTime = 0.12f;
-        public float recoverTime = 0.9f;      // the punish window for the player
+        public float recoverTime = 0.9f;
         public float lungeSpeed = 4f;
         public float attackCooldown = 0.5f;
 

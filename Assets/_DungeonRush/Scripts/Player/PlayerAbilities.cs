@@ -67,7 +67,6 @@ namespace DungeonRush.Player
             ring.GetComponent<Renderer>().sharedMaterial = GameAssets.Mat("Parry", new Color(1f, 0.85f, 0.4f), 2f);
             ring.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ring.transform.localScale = Vector3.one * 2.2f;
-            // Shell is drawn as a thin flattened disc so it does not hide Kael.
             ring.transform.localScale = new Vector3(2.2f, 0.05f, 2.2f);
         }
 
@@ -94,7 +93,7 @@ namespace DungeonRush.Player
 
         private void OnParrySuccess()
         {
-            parryReadyAt = Time.time;   // a successful parry is free to chain
+            parryReadyAt = Time.time;
             AudioManager.Play(Sfx.Parry);
             HitStop.Do(0.08f);
             IsoCameraFollow.Shake(0.2f, 0.1f);

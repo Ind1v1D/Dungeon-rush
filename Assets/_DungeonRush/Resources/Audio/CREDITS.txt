@@ -8,3 +8,4 @@ BowDraw.wav         "arrow-grab-from-quiver-01" (Tinysized SFX) by Jan Schupke -
 BowCreak.ogg        "creak1" from RPG Audio by Kenney                         - CC0 - https://kenney.nl/assets/rpg-audio
 FireballImpact.ogg, Brazier.ogg, Ignite.ogg, Embers.ogg, CoinDrop.ogg, Roar.ogg
                     from "80 CC0 RPG SFX" by rubberduck                        - CC0 - https://opengameart.org/content/80-cc0-rpg-sfx
+Music_Background.mp3  "Dungeon Rush music" — background music for the menu and all three acts (provided by the team).

@@ -59,15 +59,13 @@ namespace DungeonRush.UI
         {
             mainPanel = UIFactory.Stretch(root, "Main").gameObject;
 
-            // Left-side scrim so text stays readable over the 3D backdrop.
             Image scrim = UIFactory.Panel(mainPanel.transform, "Scrim", new Color(0.055f, 0.06f, 0.09f, 0.72f),
                 new Vector2(0f, 0f), new Vector2(0.42f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
             scrim.rectTransform.offsetMin = scrim.rectTransform.offsetMax = Vector2.zero;
             scrim.raycastTarget = false;
 
-            Text title = UIFactory.Label(mainPanel.transform, "Title", "DUNGEON RUSH", 104, UIFactory.Gold, TextAnchor.MiddleLeft);
+            Text title = UIFactory.Title(mainPanel.transform, "Title", "DUNGEON RUSH", 104, UIFactory.Gold, TextAnchor.MiddleLeft);
             UIFactory.Place(title.rectTransform, new Vector2(0f, 0.72f), new Vector2(0.6f, 0.72f), new Vector2(0f, 0.5f), new Vector2(110f, 0f), new Vector2(0f, 140f));
-            title.fontStyle = FontStyle.Bold;
             Text subtitle = UIFactory.Label(mainPanel.transform, "Subtitle", "Beneath the frozen castle of Aldren, one spark remains.", 30, UIFactory.Parchment, TextAnchor.MiddleLeft);
             UIFactory.Place(subtitle.rectTransform, new Vector2(0f, 0.72f), new Vector2(0.6f, 0.72f), new Vector2(0f, 0.5f), new Vector2(114f, -86f), new Vector2(0f, 44f));
 
@@ -126,7 +124,6 @@ namespace DungeonRush.UI
         {
             if (!GameSession.LoadFromDisk()) { StartNew(); return; }
             string scene = GameSession.Data.scene;
-            // A save from an older build may name a scene that is no longer in Build Settings.
             if (string.IsNullOrEmpty(scene) || !Application.CanStreamedLevelBeLoaded(scene)) scene = SceneNames.Act1;
             SceneFlow.Load(scene);
         }

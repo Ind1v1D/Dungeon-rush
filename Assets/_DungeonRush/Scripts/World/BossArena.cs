@@ -48,7 +48,6 @@ namespace DungeonRush.World
             if (boss == null || boss.Defeated || boss.Engaged) return;
             foreach (Door d in sealDoors) if (d != null) d.Close();
 
-            // First meeting: the full cinematic. Retries after a death: just the title card.
             string seenFlag = "cs_" + boss.defeatedFlag;
             bool full = !Systems.GameSession.HasFlag(seenFlag);
             Systems.GameSession.SetFlag(seenFlag);

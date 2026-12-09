@@ -26,7 +26,7 @@ namespace DungeonRush.Systems
         public bool sparkParry;
 
         public float playTime;
-        public int ending;   // 0 = not finished, 1 = Kael gives the spark, 2 = Cinder goes alone
+        public int ending;
         public int deaths;
 
         public List<string> notes = new List<string>();

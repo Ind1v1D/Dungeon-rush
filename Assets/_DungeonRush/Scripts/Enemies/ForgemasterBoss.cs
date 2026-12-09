@@ -91,7 +91,7 @@ namespace DungeonRush.Enemies
 
         public override void Stagger(float seconds)
         {
-            if (Vulnerable) return;   // already helpless
+            if (Vulnerable) return;
             base.Stagger(seconds);
         }
 
@@ -149,7 +149,7 @@ namespace DungeonRush.Enemies
             IsoCameraFollow.Shake(0.45f, 0.25f);
             AudioManager.Play(Sfx.Slam);
             AudioManager.Play(Sfx.Hammer, 0.7f);
-            yield return new WaitForSeconds(1.1f);   // punish window
+            yield return new WaitForSeconds(1.1f);
         }
 
         private IEnumerator Sweep(float speedUp)

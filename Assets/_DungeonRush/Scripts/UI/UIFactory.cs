@@ -121,16 +121,35 @@ namespace DungeonRush.UI
             return img;
         }
 
-        private static Font font;
+        private static Font titleFont, bodyFont;
 
-        public static Font Font
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetFonts() => titleFont = bodyFont = null;
+
+        /// <summary>Pirata One for titles; falls back to the built-in font if the file is missing.</summary>
+        public static Font TitleFont
         {
             get
             {
-                if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                return font;
+                if (titleFont == null) titleFont = Resources.Load<Font>("Fonts/PirataOne-Regular");
+                if (titleFont == null) titleFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                return titleFont;
             }
         }
+
+        /// <summary>Cormorant for all other text; falls back to the built-in font if the file is missing.</summary>
+        public static Font BodyFont
+        {
+            get
+            {
+                if (bodyFont == null) bodyFont = Resources.Load<Font>("Fonts/Cormorant-SemiBold");
+                if (bodyFont == null) bodyFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                return bodyFont;
+            }
+        }
+
+        /// <summary>Alias of <see cref="BodyFont"/> for existing callers.</summary>
+        public static Font Font => BodyFont;
 
         public static Canvas CreateCanvas(string name, int sortingOrder, Transform parent = null)
         {
@@ -194,13 +213,11 @@ namespace DungeonRush.UI
             AddFrame(w.transform, FrameGold);
             if (!string.IsNullOrEmpty(title))
             {
-                Text t = Label(w.transform, "Title", title, 44, Gold, TextAnchor.UpperCenter);
+                Text t = Title(w.transform, "Title", title, 44, Gold, TextAnchor.UpperCenter);
                 Place(t.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(0f, 60f));
-                t.fontStyle = FontStyle.Bold;
                 var glow = t.gameObject.AddComponent<Outline>();
                 glow.effectColor = new Color(0.45f, 0.2f, 0.02f, 0.8f);
                 glow.effectDistance = new Vector2(2f, -2f);
-                // Ornaments either side of the title rule.
                 Image left = Divider(w.transform, new Vector2(0.5f, 1f), new Vector2(-size.x * 0.21f, -98f), size.x * 0.38f, FrameGold);
                 left.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
                 Divider(w.transform, new Vector2(0.5f, 1f), new Vector2(size.x * 0.21f, -98f), size.x * 0.38f, FrameGold);
@@ -208,12 +225,21 @@ namespace DungeonRush.UI
             return w;
         }
 
+        /// <summary>A heading label in Pirata One (no bold: the face has no bold weight).</summary>
+        public static Text Title(Transform parent, string name, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            Text t = Label(parent, name, text, size, color, anchor);
+            t.font = TitleFont;
+            t.fontStyle = FontStyle.Normal;
+            return t;
+        }
+
         public static Text Label(Transform parent, string name, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<Text>();
-            t.font = Font;
+            t.font = BodyFont;
             t.text = text;
             t.fontSize = size;
             t.color = color;

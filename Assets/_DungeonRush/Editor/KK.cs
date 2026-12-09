@@ -23,6 +23,7 @@ namespace DungeonRush.EditorTools
         public const float Char = 0.72f;
 
         private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
+        private static readonly Dictionary<string, AnimatorController> Controllers = new Dictionary<string, AnimatorController>();
 
         private static bool? available;
 
@@ -55,6 +56,7 @@ namespace DungeonRush.EditorTools
         public static void ResetCache()
         {
             Mats.Clear();
+            Controllers.Clear();
             available = null;
         }
 
@@ -69,15 +71,12 @@ namespace DungeonRush.EditorTools
         public static string H(string name) => $"Halloween/{name}.gltf";
         public static string F(string name) => $"Furniture/{name}.gltf";
 
-        // ================================================================ materials
-
         private static Texture2D Tex(string rel)
         {
             string path = $"{Base}/{rel}";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (importer != null && importer.mipmapEnabled)
             {
-                // Tiny colour-swatch atlases: no mipmaps, so swatches don't bleed together at distance.
                 importer.mipmapEnabled = false;
                 importer.filterMode = FilterMode.Bilinear;
                 importer.SaveAndReimport();
@@ -89,7 +88,8 @@ namespace DungeonRush.EditorTools
         public static Material Atlas(string name, string textureRel, Color tint, float emission = 0f, float smoothness = 0.15f, Color? emissionColor = null)
         {
             if (Mats.TryGetValue(name, out Material cached) && cached != null) return cached;
-            string path = $"{BuildKit.Gen}/KK_{name}.mat";
+            BuildKit.EnsureGenFolder(BuildKit.GenMaterials);
+            string path = $"{BuildKit.GenMaterials}/KK_{name}.mat";
             Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
@@ -137,8 +137,6 @@ namespace DungeonRush.EditorTools
             if (glb.StartsWith("Dungeon")) return DungeonTex;
             return KnightTex;
         }
-
-        // ================================================================ placement
 
         /// <summary>Instance a model (no colliders) with every renderer re-skinned to 'mat'.</summary>
         public static GameObject Place(string rel, Transform parent, Vector3 localPos, float yaw, Vector3 scale, Material mat)
@@ -193,18 +191,21 @@ namespace DungeonRush.EditorTools
             return box;
         }
 
-        // ================================================================ characters
-
         /// <summary>
-        /// Builds (or rebuilds) an AnimatorController whose states use our gameplay names and play
-        /// the given KayKit clips, e.g. ("Run", "Running_A").
+        /// Builds an AnimatorController whose states use our gameplay names and play the given KayKit
+        /// clips, e.g. ("Run", "Running_A"). Built once per Build All and shared by every character of
+        /// that type. The asset is refilled in place, never deleted: deleting it destroyed the controller
+        /// already assigned to earlier enemies in the open scene, so only the last one of each type animated.
         /// </summary>
         public static AnimatorController Controller(string name, string glbRel, (string state, string clip)[] map)
         {
-            string path = $"{BuildKit.Gen}/AC_{name}.controller";
-            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(path) != null) AssetDatabase.DeleteAsset(path);
-            AnimatorController ac = AnimatorController.CreateAnimatorControllerAtPath(path);
+            if (Controllers.TryGetValue(name, out AnimatorController built) && built != null) return built;
+            BuildKit.EnsureGenFolder(BuildKit.GenAnimators);
+            string path = $"{BuildKit.GenAnimators}/AC_{name}.controller";
+            AnimatorController ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (ac == null) ac = AnimatorController.CreateAnimatorControllerAtPath(path);
             AnimatorStateMachine sm = ac.layers[0].stateMachine;
+            foreach (ChildAnimatorState old in sm.states) sm.RemoveState(old.state);
             Dictionary<string, AnimationClip> clips = AssetDatabase.LoadAllAssetsAtPath($"{Base}/{glbRel}")
                 .OfType<AnimationClip>().GroupBy(c => c.name).ToDictionary(g => g.Key, g => g.First());
             foreach (var (state, clipName) in map)
@@ -219,6 +220,7 @@ namespace DungeonRush.EditorTools
                 if (state == "Idle") sm.defaultState = st;
             }
             EditorUtility.SetDirty(ac);
+            Controllers[name] = ac;
             return ac;
         }
 

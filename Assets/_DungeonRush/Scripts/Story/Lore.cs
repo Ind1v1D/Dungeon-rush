@@ -76,7 +76,6 @@ namespace DungeonRush.Story
 
         private static readonly Dictionary<string, Line[]> Dialogues = new Dictionary<string, Line[]>
         {
-            // ------------------------------------------------------------ Act I — The Crownhall
             ["a1_wake"] = new[]
             {
                 N("Beneath the frozen castle of Aldren, the last Emberguard wakes."),
@@ -141,7 +140,6 @@ namespace DungeonRush.Story
                 N("The Shard of Memory sinks into Kael's chest. His spark burns brighter."),
             },
 
-            // ------------------------------------------------------------ Act II — The Molten Forge
             ["a2_arrive"] = new[]
             {
                 W("Finally. Another warm body. Don't just stand there gawking at the lava."),
@@ -186,7 +184,6 @@ namespace DungeonRush.Story
                 N("The Shard of Will flares and sinks into Kael's chest."),
             },
 
-            // ------------------------------------------------------------ Act III — The Hollow Throne
             ["a3_corridor"] = new[]
             {
                 H("Kael. It's me. Almost all of me — Memory and Will are in your spark; I can feel them."),
@@ -240,8 +237,6 @@ namespace DungeonRush.Story
             return new Line[0];
         }
 
-        // ---------------------------------------------------------------- frozen people
-
         private static readonly Dictionary<string, string> Frozen = new Dictionary<string, string>
         {
             ["guard_tomas"] = "Tomas, the gate guard. He let the children ride his shoulders on festival days.",
@@ -261,8 +256,6 @@ namespace DungeonRush.Story
         {
             return Frozen.TryGetValue(id, out string s) ? s : "Someone who was waiting for the fire to come back.";
         }
-
-        // ---------------------------------------------------------------- notes (codex)
 
         public static readonly NoteEntry[] Notes =
         {

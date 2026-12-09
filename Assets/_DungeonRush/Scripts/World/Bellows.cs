@@ -46,7 +46,6 @@ namespace DungeonRush.World
                 foreach (HazardZone z in lava)
                     if (z != null && Random.value < 0.3f)
                         Vfx.Puff(z.transform.position + new Vector3(Random.Range(-2f, 2f), 0.2f, Random.Range(-2f, 2f)), new Color(0.7f, 0.7f, 0.7f), 0.4f, 0.8f);
-                // Last two seconds: warning flicker.
                 if (coolTime - t < 2f && Mathf.Repeat(t, 0.4f) < Time.deltaTime)
                     AudioManager.Play(Sfx.Telegraph, 0.2f);
                 yield return null;

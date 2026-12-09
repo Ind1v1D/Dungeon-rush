@@ -27,7 +27,6 @@ namespace DungeonRush.Cameras
 
             if (player != null)
             {
-                // Orthographic camera: all view rays are parallel to camera forward.
                 Vector3 forward = transform.forward;
                 Vector3 targetPoint = player.transform.position + Vector3.up;
                 Vector3 origin = targetPoint - forward * castDistance;

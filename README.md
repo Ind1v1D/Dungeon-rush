@@ -2,7 +2,7 @@
 
 A top-down action dungeon crawler by Assylzhan & Yerdaulet.
 
-![Screenshot](Screenshots/act1_start.png)
+![Screenshot](Docs/Screenshots/act1_start.png)
 
 ## Requirements
 
@@ -13,6 +13,18 @@ A top-down action dungeon crawler by Assylzhan & Yerdaulet.
 
 1. Add the project folder in Unity Hub and open it with Unity 6000.6.0f1.
 2. Open `Assets/_DungeonRush/Scenes/MainMenu.unity` and press Play.
+
+## Documentation
+
+- [Docs/ONBOARDING.md](Docs/ONBOARDING.md): developer guide (project layout, how the builders and main systems work, rules). Read this first.
+- [Docs/DEFENSE.md](Docs/DEFENSE.md): rubric walkthrough for the project defense.
+- [Docs/Screenshots/](Docs/Screenshots/): reference screenshots of the builder output.
+
+## Project layout (short)
+
+- `Assets/_DungeonRush/`: all our own work (`Scripts/`, `Editor/` builders, `Scenes/`, `Resources/`, `Generated/` builder output).
+- `Assets/ThirdParty/`: CC0 KayKit and Kenney models.
+- `Assets/Settings/`: URP pipeline assets and the Input System actions asset.
 
 ## Scenes (play order)
 

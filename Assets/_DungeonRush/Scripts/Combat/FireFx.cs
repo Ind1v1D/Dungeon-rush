@@ -37,7 +37,7 @@ namespace DungeonRush.Combat
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
-            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);   // cone points up
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
@@ -64,7 +64,6 @@ namespace DungeonRush.Combat
             root.transform.SetParent(parent, false);
             root.transform.localPosition = localPos;
 
-            // Big licking tongues of flame.
             ParticleSystem flames = NewSystem(root.transform, "Flames", Vector3.zero, true);
             var m = flames.main;
             m.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
@@ -81,7 +80,6 @@ namespace DungeonRush.Combat
             var rot = flames.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f);
             var noise = flames.noise; noise.enabled = true; noise.strength = 0.35f * size; noise.frequency = 1.6f; noise.scrollSpeed = 1.2f;
 
-            // Hot white-yellow core at the base.
             ParticleSystem core = NewSystem(root.transform, "Core", Vector3.up * 0.05f * size, true);
             var cm = core.main;
             cm.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.4f);
@@ -92,7 +90,6 @@ namespace DungeonRush.Combat
             var cs = core.shape; cs.shapeType = ParticleSystemShapeType.Sphere; cs.radius = 0.15f * size;
             var cc = core.colorOverLifetime; cc.enabled = true; cc.color = FlameGradient(0.8f);
 
-            // Sparks that dance upward.
             ParticleSystem sparks = NewSystem(root.transform, "Sparks", Vector3.up * 0.2f * size, true);
             var spm = sparks.main;
             spm.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);

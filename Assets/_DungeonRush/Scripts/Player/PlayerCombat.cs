@@ -24,7 +24,7 @@ namespace DungeonRush.Player
             public float recovery = 0.22f;
             public float range = 1.6f;
             public float radius = 1.1f;
-            public float lunge = 7f;          // forward impulse in m/s
+            public float lunge = 7f;
             public float knockback = 4f;
             [Tooltip("Degrees the sword sweeps; negative sweeps the other way.")]
             public float swingAngle = 140f;
@@ -96,7 +96,6 @@ namespace DungeonRush.Player
                 return;
             }
 
-            // Buffer presses with unscaled time so hit-stop doesn't eat inputs.
             if (inputs.AttackPressed) bufferedLightAt = Time.unscaledTime;
             if (inputs.HeavyPressed) bufferedHeavyAt = Time.unscaledTime;
 
@@ -147,7 +146,6 @@ namespace DungeonRush.Player
             player.SnapFace(player.AimDirection);
             player.LockActions(s.windup + s.active + s.recovery, 0.15f);
 
-            // Wind-up: pull the sword back a little (anticipation).
             float t = 0f;
             while (t < s.windup)
             {
@@ -156,7 +154,6 @@ namespace DungeonRush.Player
                 yield return null;
             }
 
-            // Active: sweep and check for hits every frame.
             AudioManager.Play(Sfx.Swing, isHeavy ? 0.9f : 0.6f);
             player.AddImpulse(transform.forward * s.lunge);
             t = 0f;
@@ -174,7 +171,6 @@ namespace DungeonRush.Player
                 IsoCameraFollow.Shake(0.15f, 0.1f);
             }
 
-            // Recovery: light attacks can be chained from here.
             canChain = !isHeavy;
             t = 0f;
             while (t < s.recovery)
@@ -228,7 +224,6 @@ namespace DungeonRush.Player
             if (weaponPivot == null) return;
             if (isHeavy)
             {
-                // Overhead chop: raised behind the head -> down in front.
                 weaponPivot.localRotation = Quaternion.Euler(Mathf.LerpUnclamped(-110f, 45f, progress), 0f, 0f);
             }
             else

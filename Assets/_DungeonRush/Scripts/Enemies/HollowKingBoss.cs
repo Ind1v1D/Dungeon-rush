@@ -59,7 +59,6 @@ namespace DungeonRush.Enemies
             if (Phase < 3) return 1f;
             if (info.IsReflected)
             {
-                // Sent back into the core: big damage, he reels, the core cracks open.
                 coreOpenUntil = Time.time + 3.5f;
                 HudMessages.Toast("The storm turns on its master!", 1.5f);
                 Stagger(2f);
@@ -115,8 +114,6 @@ namespace DungeonRush.Enemies
             RenderSettings.ambientLight = Color.Lerp(ambientBase, new Color(0.12f, 0.05f, 0.2f), k);
         }
 
-        // ---------------------------------------------------------------- phases
-
         private IEnumerator TransitionTo(int next)
         {
             transitioning = true;
@@ -151,7 +148,7 @@ namespace DungeonRush.Enemies
                 HudMessages.Hint("[R]  Spark Parry — send his storm orbs back into his core!", 5f);
             }
 
-            yield return new WaitForSeconds(next == 2 ? 2.2f : 1.5f);   // ~3 s of safety in total
+            yield return new WaitForSeconds(next == 2 ? 2.2f : 1.5f);
             Phase = next;
             health.Invulnerable = false;
             transitioning = false;
@@ -229,8 +226,6 @@ namespace DungeonRush.Enemies
                 yield return SwordSweep();
             }
         }
-
-        // ---------------------------------------------------------------- moves
 
         private IEnumerator SwordSweep()
         {
@@ -319,7 +314,6 @@ namespace DungeonRush.Enemies
             Vfx.Ring(transform.position, new Color(0.7f, 0.4f, 1f), 6.5f, 80, 0.35f);
             IsoCameraFollow.Shake(0.6f, 0.4f);
             AudioManager.Play(Sfx.Explosion);
-            // The big attack leaves him spent: core open.
             coreOpenUntil = Time.time + 3.5f;
             HudMessages.Toast("His core is open!", 1.5f);
             AudioManager.Play(Sfx.Shard, 0.5f);
@@ -341,9 +335,9 @@ namespace DungeonRush.Enemies
                         float d = CombatUtil.Flat(v.transform.position - c).magnitude;
                         switch (pattern % 3)
                         {
-                            case 0: v.Erupt(d * 0.12f); break;                       // ripple outward
-                            case 1: if (i % 2 == 0) v.Erupt(0f); break;              // checkerboard
-                            default: v.Erupt((vents.Length - i) * 0.05f); break;     // sweep across
+                            case 0: v.Erupt(d * 0.12f); break;
+                            case 1: if (i % 2 == 0) v.Erupt(0f); break;
+                            default: v.Erupt((vents.Length - i) * 0.05f); break;
                         }
                     }
                     pattern++;
@@ -357,7 +351,6 @@ namespace DungeonRush.Enemies
             if (vents != null) foreach (LavaVent v in vents) if (v != null) v.StopAll();
             if (crown != null) crown.gameObject.SetActive(false);
             Vfx.Burst(transform.position + Vector3.up * 4f, new Color(1f, 0.85f, 0.4f), 60, 8f, 0.3f, 1.4f);
-            // He kneels instead of vanishing: the ending cutscene needs him.
             if (visual != null && anim == null) visual.localRotation = Quaternion.Euler(25f, 0f, 0f);
             SetStorm(0f);
         }

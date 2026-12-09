@@ -27,10 +27,10 @@ namespace DungeonRush.Systems
         public GameObject coinPrefab;
 
         [Header("UI (Kenney Fantasy UI Borders, CC0)")]
-        public Sprite uiPanel;        // filled panel with a decorative border
-        public Sprite uiFrame;        // border only, transparent centre
-        public Sprite uiSlot;         // small square slot frame
-        public Sprite uiDivider;      // horizontal ornament line
+        public Sprite uiPanel;
+        public Sprite uiFrame;
+        public Sprite uiSlot;
+        public Sprite uiDivider;
 
         private static GameAssets instance;
         private static readonly Dictionary<string, Material> Cache = new Dictionary<string, Material>();
