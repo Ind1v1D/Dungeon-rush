@@ -40,14 +40,18 @@ namespace DungeonRush.Player
             if (ring != null)
             {
                 ring.SetActive(IsParrying);
-                if (IsParrying) ring.transform.localScale = Vector3.one * (2.2f + Mathf.Sin(Time.time * 40f) * 0.15f);
+                if (IsParrying)
+                {
+                    float s = 2.2f + Mathf.Sin(Time.time * 40f) * 0.15f;
+                    ring.transform.localScale = new Vector3(s, 0.05f, s);
+                }
             }
         }
 
         private void TryParry()
         {
             if (GameSession.Data == null || !GameSession.Data.sparkParry) return;
-            if (Time.time < parryReadyAt || player.IsRolling) return;
+            if (Time.time < parryReadyAt || player.IsRolling || player.IsDashing || player.IsBusy) return;
             parryUntil = Time.time + parryWindow;
             parryReadyAt = Time.time + parryCooldown;
             player.LockActions(parryWindow, 0.2f);
@@ -66,7 +70,6 @@ namespace DungeonRush.Player
             ring.transform.localPosition = Vector3.up * 1f;
             ring.GetComponent<Renderer>().sharedMaterial = GameAssets.Mat("Parry", new Color(1f, 0.85f, 0.4f), 2f);
             ring.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            ring.transform.localScale = Vector3.one * 2.2f;
             ring.transform.localScale = new Vector3(2.2f, 0.05f, 2.2f);
         }
 

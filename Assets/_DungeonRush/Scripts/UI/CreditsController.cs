@@ -26,6 +26,7 @@ namespace DungeonRush.UI
 
         private void Start()
         {
+            UIFactory.LoadSkin();
             Core.TimeControl.SetPaused(false);
             Player.PlayerInputReader.Blocked = false;
             AudioManager.PlayMusic(Music.Ending);
@@ -52,7 +53,9 @@ namespace DungeonRush.UI
         {
             roll.anchoredPosition += Vector2.up * scrollSpeed * Time.unscaledDeltaTime;
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            bool skip = kb != null && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame);
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            bool skip = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame))
+                        || (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame));
             if (skip || roll.anchoredPosition.y - startY > 2600f) SceneFlow.Load(SceneNames.MainMenu);
         }
     }

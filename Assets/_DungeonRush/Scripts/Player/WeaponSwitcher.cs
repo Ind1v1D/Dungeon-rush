@@ -58,7 +58,7 @@ namespace DungeonRush.Player
 
         private void Update()
         {
-            if (player.IsDead) return;
+            if (player.IsDead || player.IsRolling || player.IsDashing) return;
             PlayerInputReader inputs = player.Inputs;
 
             if (inputs.WeaponSlotPressed > 0) Equip((WeaponType)(inputs.WeaponSlotPressed - 1));
@@ -90,16 +90,16 @@ namespace DungeonRush.Player
             Current = w;
             BroadcastMessage("OnWeaponSwapped", SendMessageOptions.DontRequireReceiver);
             ApplyVisuals();
-            if (player.anim != null) player.anim.Action("Cast", 0.36f, 1.45f);
-            Vfx.Burst(transform.position + Vector3.up * 0.9f, new Color(1f, 0.68f, 0.25f), 10, 2.2f, 0.1f, 0.32f);
-            GameObject equippedVisual = VisualFor(Current);
-            if (equippedVisual != null)
+            if (!silent && !player.IsRolling && !player.IsDashing)
             {
-                if (switchAnimation != null) StopCoroutine(switchAnimation);
-                switchAnimation = StartCoroutine(SwitchVisual(equippedVisual.transform));
-            }
-            if (!silent)
-            {
+                if (player.anim != null) player.anim.Action("Cast", 0.36f, 1.45f);
+                Vfx.Burst(transform.position + Vector3.up * 0.9f, new Color(1f, 0.68f, 0.25f), 10, 2.2f, 0.1f, 0.32f);
+                GameObject equippedVisual = VisualFor(Current);
+                if (equippedVisual != null)
+                {
+                    if (switchAnimation != null) StopCoroutine(switchAnimation);
+                    switchAnimation = StartCoroutine(SwitchVisual(equippedVisual.transform));
+                }
                 TutorialTracker.Mark(TutorialAction.Swap);
                 AudioManager.Play(Sfx.UiClick, 0.6f);
             }
@@ -140,7 +140,7 @@ namespace DungeonRush.Player
             float elapsed = 0f;
             while (elapsed < duration)
             {
-                elapsed += Time.unscaledDeltaTime;
+                elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
                 float eased = 1f - Mathf.Pow(1f - t, 3f);
                 visual.localScale = Vector3.Lerp(switchRestScale * 0.35f, switchRestScale, eased);

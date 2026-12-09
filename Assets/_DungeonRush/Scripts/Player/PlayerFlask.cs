@@ -32,6 +32,12 @@ namespace DungeonRush.Player
             TryGetComponent(out flash);
             Charges = maxCharges;
             GetComponent<Health>().Damaged += OnDamaged;
+            player.RollStarted += CancelDrink;
+        }
+
+        private void OnDestroy()
+        {
+            if (player != null) player.RollStarted -= CancelDrink;
         }
 
         private void Update()
@@ -62,8 +68,9 @@ namespace DungeonRush.Player
             float t = 0f;
             while (t < drinkTime * 0.6f)
             {
-                t += Time.deltaTime;
-                if (UnityEngine.Random.value < 0.4f) Vfx.Puff(transform.position + Vector3.up * 1.3f, new Color(1f, 0.6f, 0.2f), 0.15f);
+                float dt = Time.deltaTime;
+                t += dt;
+                if (dt > 0f && UnityEngine.Random.value < 0.4f) Vfx.Puff(transform.position + Vector3.up * 1.3f, new Color(1f, 0.6f, 0.2f), 0.15f);
                 yield return null;
             }
 
@@ -83,11 +90,17 @@ namespace DungeonRush.Player
         {
             if (drinking != null)
             {
-                StopCoroutine(drinking);
-                drinking = null;
-                IsDrinking = false;
+                CancelDrink();
                 UI.HudMessages.Toast("Interrupted!", 1f);
             }
+        }
+
+        private void CancelDrink()
+        {
+            if (drinking == null) return;
+            StopCoroutine(drinking);
+            drinking = null;
+            IsDrinking = false;
         }
 
         public void Refill()

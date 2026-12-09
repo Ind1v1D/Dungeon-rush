@@ -180,6 +180,7 @@ namespace DungeonRush.Enemies
             while (true)
             {
                 if (transitioning) yield break;
+                if (ShouldPauseBrain) { move = Vector3.zero; yield return null; continue; }
                 switch (Phase)
                 {
                     case 1: yield return PhaseOne(); break;
@@ -325,7 +326,7 @@ namespace DungeonRush.Enemies
             int pattern = 0;
             while (Engaged && !Defeated)
             {
-                if (!transitioning && vents.Length > 0)
+                if (!transitioning && !ShouldPauseBrain && vents.Length > 0)
                 {
                     Vector3 c = arenaCenter != null ? arenaCenter.position : transform.position;
                     for (int i = 0; i < vents.Length; i++)
@@ -344,6 +345,11 @@ namespace DungeonRush.Enemies
                 }
                 yield return new WaitForSeconds(Phase >= 3 ? 9f : 6f);
             }
+        }
+
+        protected override void OnDeathStarted()
+        {
+            if (vents != null) foreach (LavaVent v in vents) if (v != null) v.StopAll();
         }
 
         protected override void OnDeathFinished()

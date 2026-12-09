@@ -58,6 +58,7 @@ namespace DungeonRush.World
             foreach (Wave w in waves) foreach (EnemyBase e in w.enemies) if (e != null) e.Despawn();
             foreach (Door d in openOnClear) if (d != null) d.Open(true);
             foreach (Door d in lockDoors) if (d != null) d.Open(true);
+            FireTargets(onCleared);
         }
 
         protected override void OnPlayerEnter(PlayerController p)

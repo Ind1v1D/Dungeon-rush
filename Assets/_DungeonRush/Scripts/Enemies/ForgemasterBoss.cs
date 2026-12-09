@@ -34,7 +34,7 @@ namespace DungeonRush.Enemies
         protected override void Update()
         {
             base.Update();
-            if (!Engaged || Defeated) return;
+            if (Time.deltaTime <= 0f || !Engaged || Defeated || ShouldPauseBrain) return;
             if (!Vulnerable)
             {
                 Heat01 += Time.deltaTime / heatPeriod;
@@ -108,6 +108,7 @@ namespace DungeonRush.Enemies
             lastSummon = Time.time;
             while (true)
             {
+                if (ShouldPauseBrain) { move = Vector3.zero; yield return null; continue; }
                 bool enraged = health.Normalized < 0.5f;
                 float speedUp = enraged ? 0.8f : 1f;
                 float dist = ToPlayer.magnitude;

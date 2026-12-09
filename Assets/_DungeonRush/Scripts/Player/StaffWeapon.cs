@@ -34,6 +34,7 @@ namespace DungeonRush.Player
         private WeaponSwitcher switcher;
         private float fireReadyAt;
         private float novaReadyAt;
+        private Coroutine novaRoutine;
 
         private void Awake()
         {
@@ -41,6 +42,12 @@ namespace DungeonRush.Player
             stamina = GetComponent<PlayerStamina>();
             stats = GetComponent<PlayerStats>();
             switcher = GetComponent<WeaponSwitcher>();
+            player.RollStarted += CancelNova;
+        }
+
+        private void OnDestroy()
+        {
+            if (player != null) player.RollStarted -= CancelNova;
         }
 
         private void Update()
@@ -63,7 +70,8 @@ namespace DungeonRush.Player
                 player.LockActions(novaWindup + novaRecovery, 0f);
                 if (player.anim != null) player.anim.Action("Nova", novaWindup + novaRecovery, 1.25f);
                 Vfx.Ring(transform.position + Vector3.up * 0.08f, new Color(1f, 0.32f, 0.06f), 0.5f, 20, 0.12f);
-                StartCoroutine(CastNova(mult));
+                if (novaRoutine != null) StopCoroutine(novaRoutine);
+                novaRoutine = StartCoroutine(CastNova(mult));
                 return;
             }
 
@@ -81,9 +89,19 @@ namespace DungeonRush.Player
             }
         }
 
+        private void OnWeaponSwapped() => CancelNova();
+
+        private void CancelNova()
+        {
+            if (novaRoutine == null) return;
+            StopCoroutine(novaRoutine);
+            novaRoutine = null;
+        }
+
         private IEnumerator CastNova(float damageMultiplier)
         {
             yield return new WaitForSeconds(novaWindup);
+            novaRoutine = null;
             if (player.IsDead) yield break;
 
             Vector3 center = transform.position;

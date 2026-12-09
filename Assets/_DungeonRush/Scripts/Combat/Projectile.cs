@@ -126,6 +126,7 @@ namespace DungeonRush.Combat
         {
             if (done) return;
             float dt = Time.deltaTime;
+            if (dt <= 0f) return;
             age += dt;
             if (age >= lifetime) { Finish(transform.position, false); return; }
 
@@ -163,7 +164,7 @@ namespace DungeonRush.Combat
 
                     if (team == Team.Enemy && reflectable && col.GetComponentInParent<PlayerAbilities>() is PlayerAbilities pa && pa.TryParryProjectile(this))
                     {
-                        Reflect();
+                        Reflect(false);
                         return;
                     }
 
@@ -192,7 +193,7 @@ namespace DungeonRush.Combat
         }
 
         /// <summary>Spark Parry: flips team, doubles damage, flies back at the one who threw it.</summary>
-        public void Reflect()
+        public void Reflect(bool playFeedback = true)
         {
             Reflected = true;
             team = Team.Player;
@@ -209,8 +210,11 @@ namespace DungeonRush.Combat
             }
             direction = back;
             trailColor = new Color(1f, 0.9f, 0.5f);
-            Vfx.Burst(transform.position, trailColor, 20, 7f);
-            AudioManager.Play(Sfx.Parry);
+            if (playFeedback)
+            {
+                Vfx.Burst(transform.position, trailColor, 20, 7f);
+                AudioManager.Play(Sfx.Parry);
+            }
         }
 
         private void Finish(Vector3 point, bool impact)

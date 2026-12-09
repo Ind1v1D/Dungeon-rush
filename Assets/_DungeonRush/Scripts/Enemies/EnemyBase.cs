@@ -100,9 +100,10 @@ namespace DungeonRush.Enemies
             if (data == null || CurrentState == State.Dead) return;
 
             float dt = Time.deltaTime;
+            if (dt <= 0f || PlayerInputReader.Blocked) return;
             stateTimer -= dt;
             player = PlayerController.Instance;
-            playerValid = player != null && !player.IsDead && !PlayerInputReader.Blocked;
+            playerValid = player != null && !player.IsDead;
             toPlayer = playerValid ? Flat(player.transform.position - transform.position) : Vector3.zero;
             distance = playerValid ? toPlayer.magnitude : float.MaxValue;
             planar = Vector3.zero;

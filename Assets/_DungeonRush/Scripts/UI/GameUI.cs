@@ -259,17 +259,17 @@ namespace DungeonRush.UI
             arenaText = UIFactory.Label(arenaPlate.transform, "Arena", "", 26, new Color(1f, 0.8f, 0.65f), TextAnchor.MiddleCenter);
             UIFactory.Place(arenaText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
-            Vector2 bc = new Vector2(0.5f, 0f);
-            bossLag = UIFactory.FramedBar(hud, "BossBar", new Color(1f, 0.92f, 0.75f, 0.85f), bc, bc, new Vector2(0f, 44f), new Vector2(1000f, 30f));
+            Vector2 tc = new Vector2(0.5f, 1f);
+            bossLag = UIFactory.FramedBar(hud, "BossBar", new Color(1f, 0.92f, 0.75f, 0.85f), tc, tc, new Vector2(0f, -66f), new Vector2(840f, 28f));
             bossFill = AddOverlayFill(bossLag.transform.parent, new Color(0.72f, 0.16f, 0.5f), 5f);
             bossGroup = bossLag.transform.parent.gameObject;
             bossName = UIFactory.Title(bossGroup.transform, "Name", "", 34, UIFactory.Gold, TextAnchor.LowerCenter);
-            UIFactory.Place(bossName.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(0f, 44f));
-            Image dl = UIFactory.Divider(bossGroup.transform, new Vector2(0.5f, 1f), new Vector2(-330f, 30f), 240f, UIFactory.FrameGold);
+            UIFactory.Place(bossName.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(0f, 40f));
+            Image dl = UIFactory.Divider(bossGroup.transform, new Vector2(0.5f, 1f), new Vector2(-280f, 28f), 200f, UIFactory.FrameGold);
             dl.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-            UIFactory.Divider(bossGroup.transform, new Vector2(0.5f, 1f), new Vector2(330f, 30f), 240f, UIFactory.FrameGold);
+            UIFactory.Divider(bossGroup.transform, new Vector2(0.5f, 1f), new Vector2(280f, 28f), 200f, UIFactory.FrameGold);
             bossPhase = UIFactory.Label(bossGroup.transform, "Phase", "", 22, UIFactory.Parchment, TextAnchor.UpperRight);
-            UIFactory.Place(bossPhase.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(0f, 30f));
+            UIFactory.Place(bossPhase.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(0f, 30f));
             bossGroup.SetActive(false);
 
             for (int i = 0; i < 16; i++)
@@ -566,12 +566,16 @@ namespace DungeonRush.UI
                 toastText.text = HudMessages.ToastText;
                 int lines = 1 + HudMessages.ToastText.Split('\n').Length - 1;
                 toastPanel.rectTransform.sizeDelta = new Vector2(1100f, 24f + 38f * Mathf.Max(lines, 1));
-                toastPanel.rectTransform.anchoredPosition = new Vector2(0f, dialoguePanel.activeSelf ? 300f : 300f);
+                toastPanel.rectTransform.anchoredPosition = new Vector2(0f, dialoguePanel.activeSelf ? 255f : 180f);
             }
 
             bool hint = !string.IsNullOrEmpty(HudMessages.HintText) && Time.unscaledTime < HudMessages.HintUntil;
             hintPanel.gameObject.SetActive(hint);
-            if (hint) hintText.text = HudMessages.HintText;
+            if (hint)
+            {
+                hintText.text = HudMessages.HintText;
+                hintPanel.rectTransform.anchoredPosition = new Vector2(0f, bossGroup != null && bossGroup.activeSelf ? -138f : -90f);
+            }
 
             float bt = Time.unscaledTime - HudMessages.BannerStart;
             bool banner = !string.IsNullOrEmpty(HudMessages.BannerText) && bt < HudMessages.BannerDuration;
@@ -674,7 +678,9 @@ namespace DungeonRush.UI
             else
             {
                 dialogueContinue.text = "";
-                advance = elapsed > readTime || (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame);
+                advance = elapsed > readTime
+                          || (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
+                          || (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
             }
 
             if (!advance) return;
@@ -715,16 +721,18 @@ namespace DungeonRush.UI
 
         private void HandleBackButton()
         {
-            bool back = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                        || (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
-            if (!back) return;
+            var kb = Keyboard.current;
+            var pad = Gamepad.current;
+            bool pauseToggle = (kb != null && kb.escapeKey.wasPressedThisFrame)
+                               || (pad != null && pad.startButton.wasPressedThisFrame);
+            bool modalBack = pauseToggle || (pad != null && pad.buttonEast.wasPressedThisFrame);
 
             if (modals.Count > 0)
             {
-                if (modals[modals.Count - 1].Closable) CloseTop();
+                if (modalBack && modals[modals.Count - 1].Closable) CloseTop();
                 return;
             }
-            if (player == null || player.IsDead || dialogueModalBlocking) return;
+            if (!pauseToggle || player == null || player.IsDead || dialogueModalBlocking || Cutscene.Active) return;
             BuildPauseMenu();
         }
 
@@ -763,6 +771,7 @@ namespace DungeonRush.UI
             bool pause = false;
             foreach (Modal m in modals) if (m.Pauses) pause = true;
             TimeControl.SetPaused(pause);
+            if (modals.Count > 0) PlayerInputReader.Blocked = true;
         }
 
         private static void SelectFirst(GameObject window)
@@ -905,7 +914,7 @@ namespace DungeonRush.UI
 
         private void BuildUpgradeMenu(int focusIndex, int boughtIndex)
         {
-            Image w = Scrimmed("Campfire", new Vector2(1560f, 840f), "Campfire");
+            Image w = Scrimmed("Campfire", new Vector2(1560f, 880f), "Campfire");
 
             RectTransform total = UIFactory.Rect(w.transform, "Total", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(420f, 52f));
             UIFactory.Icon(total, "Glow", Icons.Glow, new Color(1f, 0.6f, 0.2f, 0.45f), new Vector2(0f, 0.5f), new Vector2(110f, 0f), 80f);
@@ -935,7 +944,7 @@ namespace DungeonRush.UI
                 string effect = parts.Length > 1 ? parts[1].TrimEnd(')') : "";
 
                 Image card = UIFactory.Panel(w.transform, "Card_" + t, new Color(0.09f, 0.07f, 0.07f, 0.96f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(startX + i * (cardW + gap), -40f), new Vector2(cardW, cardH));
+                    new Vector2(startX + i * (cardW + gap), -46f), new Vector2(cardW, cardH));
                 card.raycastTarget = false;
                 Image frame = UIFactory.AddFrame(card.transform, maxed ? UIFactory.Gold : affordable ? UIFactory.FrameGold : UIFactory.FrameDim);
 

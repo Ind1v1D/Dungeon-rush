@@ -367,6 +367,7 @@ namespace DungeonRush.Player
             if (flash != null) flash.Flash(new Color(1f, 0.25f, 0.2f), 0.12f);
             IsoCameraFollow.Shake(0.25f, 0.18f);
             HitStop.Do(0.06f);
+            if (TryGetComponent(out PlayerCombat combat)) combat.CancelAttack();
             LockActions(0.2f, 0.3f);
             if (anim != null && !IsDead) anim.Action("Hit", 0.25f, 1.6f);
             AudioManager.Play(Sfx.Hurt, 0.8f);

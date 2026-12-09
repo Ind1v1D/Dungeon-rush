@@ -160,11 +160,12 @@ namespace DungeonRush.Core
         {
             MeshRenderer nearest = null;
             float nearestDistance = float.MaxValue;
-            foreach (MeshRenderer candidate in FindObjectsOfType<MeshRenderer>())
+            foreach (MeshRenderer candidate in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 if (candidate == null || candidate.GetComponent<MeshFilter>() == null ||
-                    candidate.GetComponent<MeshFilter>().sharedMesh == null ||
-                    !candidate.gameObject.name.ToLowerInvariant().Contains("wall")) continue;
+                    candidate.GetComponent<MeshFilter>().sharedMesh == null) continue;
+                string lower = candidate.gameObject.name.ToLowerInvariant();
+                if (!lower.Contains("wall") || lower.Contains("broken") || lower.Contains("cracked") || lower.Contains("shelf") || lower.Contains("shelves")) continue;
                 float distance = (candidate.bounds.ClosestPoint(position) - position).sqrMagnitude;
                 if (distance >= nearestDistance) continue;
                 nearest = candidate;
@@ -185,15 +186,20 @@ namespace DungeonRush.Core
             int count = Mathf.CeilToInt(width / sourceSegmentWidth);
             float segmentWidth = width / count;
 
+            float meshWidth = Mathf.Max(0.01f, meshSize[widthAxis]);
+            float meshHeight = Mathf.Max(0.01f, meshSize.y);
+            float scaleY = height / meshHeight;
+            float localY = -height * 0.5f - mesh.bounds.min.y * scaleY;
+
             for (int i = 0; i < count; i++)
             {
                 GameObject segment = new GameObject("BrickSegment");
                 segment.transform.SetParent(root, false);
-                segment.transform.localPosition = new Vector3(-width * 0.5f + segmentWidth * (i + 0.5f), 0f, 0f);
+                segment.transform.localPosition = new Vector3(-width * 0.5f + segmentWidth * (i + 0.5f), localY, 0f);
                 segment.transform.localRotation = widthAxis == 0 ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
                 Vector3 scale = sourceScale;
-                scale[widthAxis] = segmentWidth / meshSize[widthAxis];
-                scale.y = height / meshSize.y;
+                scale[widthAxis] = segmentWidth / meshWidth;
+                scale.y = scaleY;
                 scale[depthAxis] = sourceScale[depthAxis];
                 segment.transform.localScale = scale;
 
@@ -238,7 +244,12 @@ namespace DungeonRush.Core
         {
             respawning = true;
             IsPlayerDownMessageVisible = true;
-            yield return new WaitForSecondsRealtime(respawnDelay);
+            float elapsed = 0f;
+            while (elapsed < respawnDelay)
+            {
+                if (!TimeControl.Paused) elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
 
             TimeControl.ClearEffects();
             PlayerController player = PlayerController.Instance;

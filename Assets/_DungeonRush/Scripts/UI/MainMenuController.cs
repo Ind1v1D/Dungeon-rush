@@ -28,6 +28,7 @@ namespace DungeonRush.UI
         private void Start()
         {
             GameSettings.EnsureLoaded();
+            UIFactory.LoadSkin();
             Core.TimeControl.SetPaused(false);
             Player.PlayerInputReader.Blocked = false;
             AudioManager.PlayMusic(Music.Menu);
@@ -52,7 +53,10 @@ namespace DungeonRush.UI
                 pressPrompt.color = col;
             }
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (subWindow != null && kb != null && kb.escapeKey.wasPressedThisFrame) CloseSub();
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            bool back = (kb != null && kb.escapeKey.wasPressedThisFrame)
+                        || (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame));
+            if (subWindow != null && back) CloseSub();
         }
 
         private void BuildMain()

@@ -46,20 +46,28 @@ namespace DungeonRush.UI
 
         private static string ResolutionText()
         {
-            Resolution[] all = Screen.resolutions;
+            if (GameSettings.ResolutionWidth > 0 && GameSettings.ResolutionHeight > 0)
+                return $"{GameSettings.ResolutionWidth} x {GameSettings.ResolutionHeight}";
+            var all = GameSettings.UniqueResolutions();
             int i = GameSettings.ResolutionIndex;
-            if (i < 0 || i >= all.Length) return $"{Screen.width} x {Screen.height}";
-            return $"{all[i].width} x {all[i].height}";
+            if (i < 0 || i >= all.Count) return $"{Screen.width} x {Screen.height}";
+            return $"{all[i].x} x {all[i].y}";
         }
 
         private static void StepResolution(int step)
         {
-            Resolution[] all = Screen.resolutions;
-            if (all.Length == 0) return;
-            int i = GameSettings.ResolutionIndex;
-            if (i < 0) i = all.Length - 1;
-            i = Mathf.Clamp(i + step, 0, all.Length - 1);
+            var all = GameSettings.UniqueResolutions();
+            if (all.Count == 0) return;
+            int i = -1;
+            if (GameSettings.ResolutionWidth > 0 && GameSettings.ResolutionHeight > 0)
+                i = all.FindIndex(r => r.x == GameSettings.ResolutionWidth && r.y == GameSettings.ResolutionHeight);
+            if (i < 0)
+                i = all.FindIndex(r => r.x == Screen.width && r.y == Screen.height);
+            if (i < 0) i = all.Count - 1;
+            i = Mathf.Clamp(i + step, 0, all.Count - 1);
             GameSettings.ResolutionIndex = i;
+            GameSettings.ResolutionWidth = all[i].x;
+            GameSettings.ResolutionHeight = all[i].y;
             GameSettings.Save();
             GameSettings.ApplyDisplay();
         }

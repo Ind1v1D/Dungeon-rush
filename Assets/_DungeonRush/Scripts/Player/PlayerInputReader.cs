@@ -123,10 +123,19 @@ namespace DungeonRush.Player
             Scroll = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
 
             var pad = Gamepad.current;
-            if (pad != null && (pad.leftStick.ReadValue().sqrMagnitude > 0.04f || AimStick.sqrMagnitude > 0.04f))
-                UsingGamepad = true;
-            else if (Mouse.current != null && Mouse.current.delta.ReadValue().sqrMagnitude > 1f)
-                UsingGamepad = false;
+            var kb = Keyboard.current;
+            var mouse = Mouse.current;
+            bool padUsed = pad != null && (pad.leftStick.ReadValue().sqrMagnitude > 0.04f
+                || AimStick.sqrMagnitude > 0.04f
+                || pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame
+                || pad.buttonNorth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame
+                || pad.leftTrigger.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame
+                || pad.rightShoulder.wasPressedThisFrame);
+            bool kbmUsed = (kb != null && kb.anyKey.wasPressedThisFrame)
+                || (mouse != null && (mouse.delta.ReadValue().sqrMagnitude > 1f
+                    || mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame));
+            if (padUsed) UsingGamepad = true;
+            else if (kbmUsed) UsingGamepad = false;
         }
     }
 }

@@ -66,6 +66,7 @@ namespace DungeonRush.Player
                 default: d.flaskLevel++; break;
             }
             GameSession.NotifyChanged();
+            GameSession.Save();
             return true;
         }
 
@@ -118,8 +119,13 @@ namespace DungeonRush.Player
             if (refill) stamina.Refill();
             if (flask != null)
             {
+                int oldMax = flask.maxCharges;
                 flask.maxCharges = BaseFlasks + d.flaskLevel + (d.shadowRoll ? 1 : 0);
                 if (refill) flask.Refill();
+                else if (flask.maxCharges > oldMax)
+                {
+                    for (int i = oldMax; i < flask.maxCharges; i++) flask.AddCharge();
+                }
                 else flask.Clamp();
             }
             Changed?.Invoke();

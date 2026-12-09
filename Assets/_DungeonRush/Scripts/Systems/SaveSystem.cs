@@ -66,7 +66,13 @@ namespace DungeonRush.Systems
             try
             {
                 if (!Exists) return null;
-                return JsonUtility.FromJson<SaveData>(File.ReadAllText(FilePath));
+                SaveData data = JsonUtility.FromJson<SaveData>(File.ReadAllText(FilePath));
+                if (data != null)
+                {
+                    if (data.flags == null) data.flags = new List<string>();
+                    if (data.notes == null) data.notes = new List<string>();
+                }
+                return data;
             }
             catch (Exception e)
             {

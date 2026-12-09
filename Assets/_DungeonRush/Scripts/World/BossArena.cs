@@ -37,6 +37,7 @@ namespace DungeonRush.World
                 {
                     foreach (Door d in openOnDefeat) if (d != null) d.Open(true);
                     foreach (Door d in sealDoors) if (d != null) d.Open(true);
+                    FireTargets(onDefeated);
                 }
             }
         }

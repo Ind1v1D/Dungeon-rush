@@ -170,6 +170,7 @@ namespace DungeonRush.World
         private void Update()
         {
             float dt = Time.deltaTime;
+            if (dt <= 0f) return;
             float age = Time.time - spawnTime;
 
             if (airborne) Fly(dt);
@@ -189,7 +190,8 @@ namespace DungeonRush.World
             if (p == null || p.IsDead || age < 0.55f) return;
             Vector3 target = p.transform.position + Vector3.up;
             float d = Vector3.Distance(transform.position, target);
-            if (!homing && (d < magnetRange || (age > 1.4f && d < 9f) || age > 7f)) { homing = true; airborne = false; homeSpeed = 4f; }
+            bool dynamicDrop = string.IsNullOrEmpty(persistentId);
+            if (!homing && (d < magnetRange || (dynamicDrop && ((age > 1.4f && d < 9f) || age > 7f)))) { homing = true; airborne = false; homeSpeed = 4f; }
             if (homing)
             {
                 homeSpeed += dt * 30f;

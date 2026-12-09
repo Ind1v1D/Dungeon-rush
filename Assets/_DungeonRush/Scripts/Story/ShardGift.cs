@@ -28,7 +28,7 @@ namespace DungeonRush.Story
         protected override void Start()
         {
             base.Start();
-            armed = !waitForTrigger;
+            armed |= !waitForTrigger;
             if (Fired) Reveal();
         }
 

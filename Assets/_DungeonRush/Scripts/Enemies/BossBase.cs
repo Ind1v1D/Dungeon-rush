@@ -181,6 +181,7 @@ namespace DungeonRush.Enemies
             Defeated = true;
             Engaged = false;
             StopAllCoroutines();
+            OnDeathStarted();
             Ground();
             if (flash != null) flash.SetTint(Color.white, 0f);
             if (anim != null) anim.Death();
@@ -208,6 +209,8 @@ namespace DungeonRush.Enemies
             OnDeathFinished();
         }
 
+        protected virtual void OnDeathStarted() { }
+
         protected virtual void OnDeathFinished()
         {
             if (anim != null) return;
@@ -217,6 +220,7 @@ namespace DungeonRush.Enemies
         protected virtual void Update()
         {
             float dt = Time.deltaTime;
+            if (dt <= 0f) return;
             verticalVelocity = controller.isGrounded ? -2f : verticalVelocity - 30f * dt;
             knockback = Vector3.Lerp(knockback, Vector3.zero, 6f * dt);
             if (controller.enabled && !Defeated) controller.Move((move + knockback + Vector3.up * verticalVelocity) * dt);
@@ -229,6 +233,7 @@ namespace DungeonRush.Enemies
         }
 
         protected PlayerController Player => PlayerController.Instance;
+        protected bool ShouldPauseBrain => Player == null || Player.IsDead || PlayerInputReader.Blocked;
 
         protected Vector3 ToPlayer
         {
@@ -254,6 +259,7 @@ namespace DungeonRush.Enemies
             float t = 0f;
             while (t < maxTime)
             {
+                if (ShouldPauseBrain) { move = Vector3.zero; yield return null; continue; }
                 Vector3 to = ToPlayer;
                 if (to.magnitude <= range) break;
                 Face(to);
