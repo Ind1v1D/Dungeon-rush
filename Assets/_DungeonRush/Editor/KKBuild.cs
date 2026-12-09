@@ -129,7 +129,7 @@ namespace DungeonRush.EditorTools
         [MenuItem("Dungeon Rush/Refresh Kael Bow Animations")]
         public static void RefreshKaelBowAnimations()
         {
-            const string controllerPath = BuildKit.Gen + "/AC_Kael.controller";
+            const string controllerPath = BuildKit.GenAnimators + "/AC_Kael.controller";
             const string characterPath = KK.Base + "/Characters/Knight.glb";
             AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
             if (controller == null)
