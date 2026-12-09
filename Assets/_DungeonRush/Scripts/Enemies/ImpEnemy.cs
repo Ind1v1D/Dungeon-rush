@@ -21,14 +21,15 @@ namespace DungeonRush.Enemies
 
         protected override void TickChase()
         {
-            Face(toPlayer, 1.5f);
+            Face(toPlayer, 1.8f);
             if (distance <= data.attackRange && Time.time >= cooldownUntil) { Enter(State.Telegraph); return; }
-            Vector3 jitter = Vector3.Cross(Vector3.up, toPlayer.normalized) * Mathf.Sin(Time.time * 6f + phase) * 0.5f;
+            Vector3 jitter = Vector3.Cross(Vector3.up, toPlayer.normalized) * Mathf.Sin(Time.time * 7f + phase) * 0.55f;
             planar = Steer(toPlayer.normalized + jitter) * data.moveSpeed;
         }
 
         protected override void OnKilled()
         {
+            AlertNearby(10f);
             DelayedExplosion.Create(transform.position, data.specialRange, data.specialDamage, fuseTime);
         }
     }

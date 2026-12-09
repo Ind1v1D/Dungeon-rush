@@ -160,7 +160,7 @@ namespace DungeonRush.Core
         {
             MeshRenderer nearest = null;
             float nearestDistance = float.MaxValue;
-            foreach (MeshRenderer candidate in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            foreach (MeshRenderer candidate in FindObjectsByType<MeshRenderer>())
             {
                 if (candidate == null || candidate.GetComponent<MeshFilter>() == null ||
                     candidate.GetComponent<MeshFilter>().sharedMesh == null) continue;

@@ -73,7 +73,7 @@ namespace DungeonRush.EditorTools
         {
             EnsureFolder("Assets", "_DungeonRush");
             EnsureFolder(Root, "Generated");
-            foreach (string sub in new[] { GenMaterials, GenAnimators, GenEnemyData, GenPostProcessing, GenTextures }) EnsureGenFolder(sub);
+            foreach (string sub in new[] { GenMaterials, GenAnimators, GenEnemyData, GenPostProcessing, GenTextures, GenMeshes }) EnsureGenFolder(sub);
             EnsureFolder(Root, "Scenes");
             Random.InitState(1234);
             KK.ResetCache();
@@ -371,8 +371,8 @@ namespace DungeonRush.EditorTools
 
             Corridor(level, 158f, 162f, 3f);
             Dress(props, Room(level, "R9_Stairs", new Vector3(0f, 0f, 168f), 10f, 12f, 0f, 3f), 1, KK.D("crates_stacked"), null, null, null);
-            Transform stairs = Group("StairsDown", props, new Vector3(0f, 0f, 171.5f));
-            if (KK.Available) StairsDown(stairs, level.Find("R9_Stairs"));
+            Transform stairs = Group("StairsDown", props, new Vector3(0f, 0f, 170.6f));
+            if (KK.Available) StairsDown(stairs, level.Find("R9_Stairs"), Palette.Ember, false);
             else for (int i = 0; i < 5; i++) Prim(PrimitiveType.Cube, "Step", new Vector3(0f, -0.1f - i * 0.25f, i * 0.5f), new Vector3(3f, 0.2f, 0.5f), Trim, stairs, false);
             PointLight(stairs, new Vector3(0f, 1f, 1f), Palette.Ember, 6f, 2f);
             var exit = stairs.gameObject.AddComponent<LevelExit>();
@@ -417,9 +417,20 @@ namespace DungeonRush.EditorTools
             Dress(props, Room(level, "Entrance", new Vector3(0f, 0f, 0f), 12f, 12f), 2, null, KK.D("barrel_large"), KK.D("crates_stacked"), null);
             Transform spawn = Group("PlayerSpawn", logic, new Vector3(0f, 0f, -3.5f));
             Transform shieldProp = Group("MeltedShield", props, new Vector3(3.5f, 0f, 1.5f));
-            Prim(PrimitiveType.Cylinder, "Puddle", new Vector3(0f, 0.02f, 0f), new Vector3(2f, 0.02f, 1.6f), Gold, shieldProp, false);
-            if (KK.Available) KKBuild.Prop(shieldProp, KK.D("sword_shield_gold"), Vector3.zero, 30f, 1f, false, KK.Atlas("MeltedGold", KK.DungeonTex, new Color(1f, 0.75f, 0.35f), 0.4f, 0.6f, Palette.Gold));
-            else Prim(PrimitiveType.Cube, "Shield", new Vector3(0f, 0.3f, 0f), new Vector3(1f, 0.15f, 1.3f), Gold, shieldProp, false, new Vector3(10f, 30f, 0f));
+            if (KK.Available)
+            {
+                Material meltedGold = KK.Atlas("MeltedGold", KK.DungeonTex, new Color(1f, 0.75f, 0.35f), 0.55f, 0.65f, Palette.Gold);
+                if (KN.Available) KN.PlaceBox("Survival/rock-flat.glb", shieldProp, new Vector3(0f, -0.02f, 0f), 15f, new Vector3(2.2f, 0.16f, 1.8f), meltedGold);
+                KKBuild.Prop(shieldProp, KK.D("rubble_half"), new Vector3(-0.7f, 0f, 0.4f), 40f, 0.6f, false);
+                KKBuild.Prop(shieldProp, KK.D("sword_shield_gold"), new Vector3(0f, 0.08f, 0f), 30f, 1f, false, meltedGold);
+                Combat.FireFx.CreateFlame(shieldProp, new Vector3(0f, 0.2f, 0f), 0.35f, false, "MeltedEmbers");
+                PointLight(shieldProp, new Vector3(0f, 0.9f, 0f), Palette.Gold, 4.5f, 1.4f);
+            }
+            else
+            {
+                Prim(PrimitiveType.Cylinder, "Puddle", new Vector3(0f, 0.02f, 0f), new Vector3(2f, 0.02f, 1.6f), Gold, shieldProp, false);
+                Prim(PrimitiveType.Cube, "Shield", new Vector3(0f, 0.3f, 0f), new Vector3(1f, 0.15f, 1.3f), Gold, shieldProp, false, new Vector3(10f, 30f, 0f));
+            }
             Brazier(props, new Vector3(-4.5f, 0f, -4f), true);
             StoryTrigger arrive = StoryZone(logic, new Vector3(0f, 0f, -3.5f), new Vector3(6f, 4f, 6f), "a2_arrive", true);
             wps.Add(Waypoint(logic, new Vector3(0f, 0f, 6f)));
@@ -541,12 +552,37 @@ namespace DungeonRush.EditorTools
             foreach (Vector3 v in new[] { new Vector3(-7f, 0f, 147f), new Vector3(7f, 0f, 155f) })
             {
                 Transform vat = Group("Vat", props, v);
-                Prim(PrimitiveType.Cylinder, "Rim", new Vector3(0f, 0.6f, 0f), new Vector3(3f, 0.6f, 3f), Iron, vat);
-                Prim(PrimitiveType.Cylinder, "Molten", new Vector3(0f, 1.21f, 0f), new Vector3(2.6f, 0.02f, 2.6f), LavaHot, vat, false);
+                if (KK.Available)
+                {
+                    KN.PlaceBox(KN.KayKit(KK.D("floor_foundation_allsides")), vat, Vector3.zero, 0f, new Vector3(3.2f, 1.15f, 3.2f), KN.Iron);
+                    Prim(PrimitiveType.Cube, "VatCollider", new Vector3(0f, 0.6f, 0f), new Vector3(3.2f, 1.2f, 3.2f), Iron, vat).GetComponent<Renderer>().enabled = false;
+                    Prim(PrimitiveType.Cube, "Molten", new Vector3(0f, 1.18f, 0f), new Vector3(2.4f, 0.04f, 2.4f), LavaHot, vat, false);
+                    Combat.FireFx.CreateFlame(vat, new Vector3(0f, 1.25f, 0f), 0.75f, false, "VatFlame");
+                }
+                else
+                {
+                    Prim(PrimitiveType.Cylinder, "Rim", new Vector3(0f, 0.6f, 0f), new Vector3(3f, 0.6f, 3f), Iron, vat);
+                    Prim(PrimitiveType.Cylinder, "Molten", new Vector3(0f, 1.21f, 0f), new Vector3(2.6f, 0.02f, 2.6f), LavaHot, vat, false);
+                }
                 PointLight(vat, new Vector3(0f, 2f, 0f), Palette.Lava, 7f, 2.5f);
             }
             Transform cage = Group("CageRibs", props, new Vector3(0f, 0f, 158f));
-            for (int i = 0; i < 5; i++) Prim(PrimitiveType.Cube, "Rib", new Vector3(-4f + i * 2f, 1.5f, 0f), new Vector3(0.3f, 3f, 0.3f), Gold, cage, true, new Vector3(0f, 0f, (i - 2) * 8f));
+            if (KN.Available && KK.Available)
+            {
+                Material forgedGold = Mat("ForgedGold", new Color(0.85f, 0.62f, 0.22f), 0.2f, 0.65f);
+                for (int i = 0; i < 5; i++)
+                {
+                    float x = -4f + i * 2f;
+                    GameObject rib = KN.Place("Graveyard/iron-fence-bar.glb", cage, new Vector3(x, 0f, 0f), 0f, 3.1f, true, i % 2 == 0 ? forgedGold : KN.Iron, true);
+                    if (rib != null) rib.transform.localRotation = Quaternion.Euler(0f, 0f, (i - 2) * 6f);
+                }
+                KKBuild.Prop(cage, KK.D("rubble_half"), new Vector3(-4.6f, 0f, 0.5f), 20f, 0.8f, false);
+                KKBuild.Prop(cage, KK.D("rubble_half"), new Vector3(4.6f, 0f, -0.4f), 190f, 0.8f, false);
+            }
+            else
+            {
+                for (int i = 0; i < 5; i++) Prim(PrimitiveType.Cube, "Rib", new Vector3(-4f + i * 2f, 1.5f, 0f), new Vector3(0.3f, 3f, 0.3f), Gold, cage, true, new Vector3(0f, 0f, (i - 2) * 8f));
+            }
             Note(props, new Vector3(9.5f, 0f, 143f), "n_smith_order");
             Transform echoD = Group("Echo_Smelter", props);
             GameObject gOrrin = FrozenPerson(echoD, new Vector3(-1.2f, 0.5f, 152f), 90f, "echo_orrin", 1.35f, Ghost, false, 0f);
@@ -571,15 +607,15 @@ namespace DungeonRush.EditorTools
 
             Corridor(level, 176f, 180f);
             Dress(props, Room(level, "E_AnvilChamber", new Vector3(0f, 0f, 193.5f), 26f, 27f), 2, null, null, null, null);
-            GameObject anvil = Prim(PrimitiveType.Cube, "Anvil", new Vector3(0f, 0.6f, 203f), new Vector3(3f, 1.2f, 1.5f), Iron, props);
+            GameObject anvil = Prim(PrimitiveType.Cube, "Anvil", new Vector3(-4.2f, 0.6f, 203.2f), new Vector3(3f, 1.2f, 1.5f), Iron, props);
             if (KN.Available)
             {
                 KN.Skin(anvil, "Survival/workbench-anvil.glb", KN.Mat("Survival", new Color(0.6f, 0.55f, 0.55f)));
                 foreach (float x in new[] { -12.2f, 12.2f })
                     foreach (float z in new[] { 188f, 199f })
                         KN.LampPost(props, new Vector3(x, 0f, z), new Color(1f, 0.55f, 0.25f), 3.2f);
-                foreach (float x in new[] { -2.4f, 2.4f })
-                    KN.Candles(props, new Vector3(x, 0f, 204.6f), 0.6f);
+                foreach (float x in new[] { -6.2f, -2.2f })
+                    KN.Candles(props, new Vector3(x, 0f, 204.2f), 0.6f);
             }
             foreach (float x in new[] { -9f, 9f })
                 foreach (float z in new[] { 186f, 200f })
@@ -605,13 +641,14 @@ namespace DungeonRush.EditorTools
                 s.indicator = target.GetComponent<Renderer>();
             }
             Door dEs = Door(level, "Door_E_S", new Vector3(0f, 0f, 179.5f), 4f, true, null, true);
-            Transform lift = Group("Lift", props, new Vector3(0f, 0f, 205.5f));
-            Prim(PrimitiveType.Cylinder, "Platform", new Vector3(0f, 0.05f, 0f), new Vector3(3f, 0.05f, 3f), Gold, lift, false);
-            PointLight(lift, new Vector3(0f, 1.5f, 0f), Palette.Gold, 5f, 2f);
+            Transform lift = Group("Lift", props, new Vector3(0f, 0f, 203.4f));
+            if (KK.Available) StairsDown(lift, level.Find("E_AnvilChamber"), Palette.Storm, true);
+            else Prim(PrimitiveType.Cylinder, "Platform", new Vector3(0f, 0.05f, 0f), new Vector3(3f, 0.05f, 3f), Gold, lift, false);
+            PointLight(lift, new Vector3(0f, 1.6f, 0.8f), Palette.Gold, 7f, 2.4f);
             var liftExit = lift.gameObject.AddComponent<LevelExit>();
             liftExit.nextScene = SceneNames.Act3;
-            liftExit.prompt = "Ride the lift down to the Core";
-            liftExit.range = 2.4f;
+            liftExit.prompt = "Descend to the Hollow Throne";
+            liftExit.range = 2.8f;
             lift.gameObject.SetActive(false);
 
             ShardGuide shard = Shard(new Vector3(3.5f, 1.2f, 1.5f), Palette.Ember, wps.ToArray());
@@ -647,8 +684,17 @@ namespace DungeonRush.EditorTools
         private static LavaVent Vent(Transform parent, Vector3 pos, bool auto, float offset)
         {
             Transform root = Group("LavaVent", parent, pos);
-            GameObject grate = Prim(PrimitiveType.Cylinder, "Grate", new Vector3(0f, 0.03f, 0f), new Vector3(1.6f, 0.03f, 1.6f), Mat("VentIdle", new Color(0.25f, 0.08f, 0.03f), 0.5f), root, false);
-            Prim(PrimitiveType.Cylinder, "Ring", new Vector3(0f, 0.06f, 0f), new Vector3(1.9f, 0.02f, 1.9f), Iron, root, false);
+            GameObject grate;
+            if (KK.Available)
+            {
+                grate = Prim(PrimitiveType.Cube, "MagmaCore", new Vector3(0f, 0.03f, 0f), new Vector3(1.5f, 0.02f, 1.5f), Mat("VentIdle", new Color(0.25f, 0.08f, 0.03f), 0.5f), root, false);
+                KN.PlaceBox(KN.KayKit(KK.D("floor_tile_grate")), root, new Vector3(0f, 0.02f, 0f), 0f, new Vector3(1.9f, 0.14f, 1.9f), KN.Iron);
+            }
+            else
+            {
+                grate = Prim(PrimitiveType.Cylinder, "Grate", new Vector3(0f, 0.03f, 0f), new Vector3(1.6f, 0.03f, 1.6f), Mat("VentIdle", new Color(0.25f, 0.08f, 0.03f), 0.5f), root, false);
+                Prim(PrimitiveType.Cylinder, "Ring", new Vector3(0f, 0.06f, 0f), new Vector3(1.9f, 0.02f, 1.9f), Iron, root, false);
+            }
             var v = root.gameObject.AddComponent<LavaVent>();
             v.glow = grate.GetComponent<Renderer>();
             v.ventLight = PointLight(root, new Vector3(0f, 1f, 0f), Palette.Lava, 5f, 0f);
@@ -758,14 +804,58 @@ namespace DungeonRush.EditorTools
 
             Corridor(level, 48f, 52f);
             Dress(props, Room(level, "HollowThrone", new Vector3(0f, 0f, 68f), 30f, 32f), 3, null, null, null, null);
-            Transform core = Group("EmberCore", props, new Vector3(0f, 0f, 81f));
-            GameObject coreSphere = Prim(PrimitiveType.Sphere, "Core", new Vector3(0f, 3f, 0f), Vector3.one * 2.4f, Mat("CoreDim", new Color(0.5f, 0.3f, 0.15f), 1.5f), core);
-            for (int i = 0; i < 9; i++)
+            // Make the two north wall sections flanking the EmberCore light vibrant and colourful (gold, royal violet, banners & crystal glow).
+            if (KK.Available)
             {
-                float a = i / 9f * Mathf.PI * 2f;
-                Prim(PrimitiveType.Cube, "CageRib", new Vector3(Mathf.Cos(a) * 1.8f, 3f, Mathf.Sin(a) * 1.8f), new Vector3(0.2f, 4.5f, 0.2f), Gold, core, false, new Vector3(0f, -a * Mathf.Rad2Deg, 8f));
+                Transform ht = level.Find("HollowThrone");
+                if (ht != null)
+                {
+                    Material coreWallLeft = KK.Atlas("CoreWall_Left", KK.DungeonTex, new Color(0.68f, 0.86f, 1f), 0.35f, 0.45f, new Color(0.45f, 0.75f, 1f));
+                    Material coreWallRight = KK.Atlas("CoreWall_Right", KK.DungeonTex, new Color(1f, 0.76f, 0.48f), 0.35f, 0.45f, new Color(1f, 0.58f, 0.25f));
+                    Transform wA = ht.Find("North_A");
+                    Transform wB = ht.Find("North_B");
+                    if (wA != null) KK.Reskin(wA.gameObject, coreWallLeft);
+                    if (wB != null) KK.Reskin(wB.gameObject, coreWallRight);
+                }
+                // Vivid royal banners (frost blue, crimson forge, golden crown) and coloured accent lights flanking the Core.
+                KKBuild.Prop(props, KK.D("banner_patternA_blue"), new Vector3(-4.2f, 0f, 83.9f), 180f, 1.15f, false, KK.Atlas("BannerVibrant", KK.DungeonTex, Color.white, 0.25f));
+                KKBuild.Prop(props, KK.D("banner_patternC_yellow"), new Vector3(-8.5f, 0f, 83.9f), 180f, 1.1f, false, KK.Atlas("BannerVibrant", KK.DungeonTex, Color.white, 0.25f));
+                KKBuild.Prop(props, KK.D("banner_patternB_red"), new Vector3(4.2f, 0f, 83.9f), 180f, 1.15f, false, KK.Atlas("BannerVibrant", KK.DungeonTex, Color.white, 0.25f));
+                KKBuild.Prop(props, KK.D("banner_patternC_yellow"), new Vector3(8.5f, 0f, 83.9f), 180f, 1.1f, false, KK.Atlas("BannerVibrant", KK.DungeonTex, Color.white, 0.25f));
+                PointLight(props, new Vector3(-4.2f, 2.6f, 82.8f), new Color(0.45f, 0.82f, 1f), 9f, 2.2f);
+                PointLight(props, new Vector3(4.2f, 2.6f, 82.8f), new Color(1f, 0.58f, 0.22f), 9f, 2.2f);
             }
-            Light coreLight = PointLight(core, new Vector3(0f, 3f, -1.5f), Palette.CoreWarm, 16f, 2.5f);
+            Transform core = Group("EmberCore", props, new Vector3(0f, 0f, 81f));
+            Material coreMat = Mat("CoreDim", new Color(1f, 0.78f, 0.48f), 2.4f, 0.85f);
+            GameObject coreSphere = MeshObj("Core", CrystalMesh(), new Vector3(0f, 3.1f, 0f), new Vector3(3.4f, 2.8f, 3.4f), coreMat, core);
+            Material coreAura = TransparentMat("CoreAura", new Color(1f, 0.72f, 0.35f, 0.24f), 2.2f);
+            GameObject aura = Prim(PrimitiveType.Sphere, "Aura", Vector3.zero, Vector3.one * 0.78f, coreAura, coreSphere.transform, false);
+            aura.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Combat.FireFx.CreateFlame(core, new Vector3(0f, 1.6f, 0f), 0.9f, false, "CoreFlames");
+            if (KK.Available && KN.Available)
+            {
+                Material cageGold = Mat("CoreCageGold", new Color(0.92f, 0.72f, 0.24f), 0.25f, 0.75f);
+                KN.PlaceBox(KN.KayKit(KK.D("floor_foundation_allsides")), core, Vector3.zero, 0f, new Vector3(4.6f, 0.55f, 4.6f), KKBuild.Env);
+                KN.Place("Graveyard/altar-stone.glb", core, new Vector3(0f, 0.55f, 0f), 0f, 2.4f, false, KN.Mat("Graveyard", new Color(0.55f, 0.45f, 0.72f)), true);
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i / 8f * Mathf.PI * 2f;
+                    Vector3 p = new Vector3(Mathf.Cos(a) * 2.15f, 0.55f, Mathf.Sin(a) * 2.15f);
+                    if (i % 2 == 0)
+                        KN.Place(KN.KayKit(KK.D("pillar_decorated")), core, p, -a * Mathf.Rad2Deg, 4.4f, true, cageGold, true);
+                    else
+                        KN.Place("Graveyard/iron-fence-bar.glb", core, p, -a * Mathf.Rad2Deg + 90f, 4.1f, true, KN.Iron, false);
+                }
+            }
+            else
+            {
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = i / 9f * Mathf.PI * 2f;
+                    Prim(PrimitiveType.Cube, "CageRib", new Vector3(Mathf.Cos(a) * 1.8f, 3f, Mathf.Sin(a) * 1.8f), new Vector3(0.2f, 4.5f, 0.2f), Gold, core, false, new Vector3(0f, -a * Mathf.Rad2Deg, 8f));
+                }
+            }
+            Light coreLight = PointLight(core, new Vector3(0f, 3.2f, -1.5f), Palette.CoreWarm, 18f, 3.2f);
             if (KK.Available)
             {
                 ThroneDais(props, new Vector3(0f, 0f, 77.6f), 7f, 3.2f, 3);
@@ -847,13 +937,7 @@ namespace DungeonRush.EditorTools
             Prim(PrimitiveType.Cube, "Cape", new Vector3(0f, 2.1f, -0.7f), new Vector3(2f, 3.6f, 0.2f), cape, v, false, new Vector3(-6f, 0f, 0f));
             Prim(PrimitiveType.Sphere, "Head", new Vector3(0f, 4.4f, 0.1f), new Vector3(0.9f, 1f, 0.9f), armor, v, false);
             Prim(PrimitiveType.Cube, "Eyes", new Vector3(0f, 4.45f, 0.52f), new Vector3(0.6f, 0.08f, 0.06f), storm, v, false);
-            Transform crown = Group("Crown", v, new Vector3(0f, 5f, 0.1f));
-            Prim(PrimitiveType.Cylinder, "Band", Vector3.zero, new Vector3(1.1f, 0.15f, 1.1f), Gold, crown, false);
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i / 6f * Mathf.PI * 2f;
-                Prim(PrimitiveType.Cube, "Spike", new Vector3(Mathf.Cos(a) * 0.48f, 0.35f, Mathf.Sin(a) * 0.48f), new Vector3(0.14f, 0.55f + (i % 2) * 0.3f, 0.14f), Gold, crown, false, new Vector3(0f, 0f, i == 2 ? 25f : 0f));
-            }
+            Transform crown = RoyalCrown(v, new Vector3(0f, 4.92f, 0.1f), 1.05f);
             Prim(PrimitiveType.Cube, "HollowChest", new Vector3(0f, 2.8f, 0.62f), new Vector3(0.9f, 1f, 0.1f), Mat("Hollow", new Color(0.02f, 0.01f, 0.03f)), v, false);
             GameObject coreGo = Prim(PrimitiveType.Sphere, "ChestCore", new Vector3(0f, 2.8f, 0.7f), Vector3.one * 0.6f, Mat("KingCore", Palette.CoreWarm, 5f), v, false);
             Transform sword = Group("Greatsword", v, new Vector3(1.4f, 2.2f, 0.8f));
@@ -881,14 +965,7 @@ namespace DungeonRush.EditorTools
             Transform helmet = KK.FindDeep(model.transform, "Knight_Helmet");
             if (helmet != null) helmet.gameObject.SetActive(false);
             Transform head = KK.FindDeep(model.transform, "head") ?? v;
-            Transform crown = Group("Crown", head, new Vector3(0f, 0.72f, 0f));
-            crown.localScale = Vector3.one * 0.55f;
-            Prim(PrimitiveType.Cylinder, "Band", Vector3.zero, new Vector3(1.1f, 0.15f, 1.1f), Gold, crown, false);
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i / 6f * Mathf.PI * 2f;
-                Prim(PrimitiveType.Cube, "Spike", new Vector3(Mathf.Cos(a) * 0.48f, 0.35f, Mathf.Sin(a) * 0.48f), new Vector3(0.14f, 0.55f + (i % 2) * 0.3f, 0.14f), Gold, crown, false, new Vector3(0f, 0f, i == 2 ? 25f : 0f));
-            }
+            Transform crown = RoyalCrown(head, new Vector3(0f, 0.74f, 0f), 0.88f);
             Transform chest = KK.FindDeep(model.transform, "chest") ?? v;
             GameObject coreGo = Prim(PrimitiveType.Sphere, "ChestCore", new Vector3(0f, 0.02f, 0.36f), Vector3.one * 0.4f, Mat("KingCore", Palette.CoreWarm, 5f), chest, false);
             PointLight(v, new Vector3(0f, 4f, 1f), Palette.Storm, 7f, 2f);
@@ -946,17 +1023,24 @@ namespace DungeonRush.EditorTools
             root.localRotation = Quaternion.Euler(0f, yaw, 0f);
             bool hollow = act == 3;
             Material seat = hollow
-                ? Mat("ThroneHollow", new Color(0.2f, 0.15f, 0.28f), 0.15f, 0.55f)
-                : Mat("ThroneGold", Palette.Gold, 0.45f, 0.65f);
-            KN.Place(KN.KayKit(KK.D("chair")), root, Vector3.zero, 0f, 2.9f, true, seat);
-            KN.Place(KN.KayKit(KK.F("pillow_A")), root, new Vector3(0f, 1.22f, 0.15f), 0f, 0.9f, false,
-                KK.Atlas("Furniture", KK.FurnitureTex, hollow ? new Color(0.6f, 0.45f, 0.85f) : new Color(1f, 0.55f, 0.55f)));
-            KN.Place(KN.KayKit(KK.D(hollow ? "banner_triple_white" : "banner_patternA_red")), root, new Vector3(0f, 0f, -1.1f), 0f, 3.6f, true,
-                hollow ? KK.Atlas("Dungeon_A3", KK.DungeonTex, new Color(0.66f, 0.58f, 0.85f)) : KKBuild.Env);
-            KN.Place(KN.KayKit(KK.D("sword_shield_gold")), root, new Vector3(0f, 2.95f, -0.75f), 0f, 1.1f, false, seat);
+                ? Mat("ThroneHollow", new Color(0.22f, 0.16f, 0.32f), 0.18f, 0.6f)
+                : Mat("ThroneGold", new Color(0.92f, 0.72f, 0.24f), 0.35f, 0.7f);
+            Material velvet = hollow
+                ? Mat("ThroneVelvetHollow", new Color(0.32f, 0.12f, 0.45f), 0.15f, 0.25f)
+                : Mat("ThroneVelvetRed", new Color(0.62f, 0.1f, 0.14f), 0.1f, 0.25f);
+            Material stoneMat = hollow ? KK.Atlas("Dungeon_A3", KK.DungeonTex, new Color(0.66f, 0.58f, 0.85f)) : KKBuild.Env;
+
+            // Plush high-backed royal armchair framed by carved gothic pillars and arch canopy.
+            KN.Place(KN.KayKit(KK.F("armchair")), root, new Vector3(0f, 0f, 0.12f), 0f, 2.35f, true, seat);
+            KN.Place(KN.KayKit(KK.F("pillow_A")), root, new Vector3(0f, 0.95f, 0.18f), 0f, 0.85f, false, velvet);
+            KN.PlaceBox(KN.KayKit(KK.D("wall_arched")), root, new Vector3(0f, 0f, -0.82f), 0f, new Vector3(2.9f, 3.8f, 0.65f), stoneMat);
+            foreach (float sx in new[] { -1.25f, 1.25f })
+                KN.Place(KN.KayKit(KK.D("pillar_decorated")), root, new Vector3(sx, 0f, -0.55f), 0f, 3.6f, true, seat);
+            KN.Place(KN.KayKit(KK.D(hollow ? "banner_triple_white" : "banner_patternA_red")), root, new Vector3(0f, 0f, -1.18f), 0f, 3.9f, true, stoneMat);
+            KN.Place(KN.KayKit(KK.D("sword_shield_gold")), root, new Vector3(0f, 3.1f, -0.46f), 0f, 1.15f, false, seat);
             var col = root.gameObject.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 1.3f, -0.2f);
-            col.size = new Vector3(2.2f, 2.6f, 1.6f);
+            col.center = new Vector3(0f, 1.4f, -0.2f);
+            col.size = new Vector3(2.8f, 2.8f, 1.9f);
         }
 
         /// <summary>The raised dais: KayKit floor foundation as the platform with wide stairs in front.</summary>
@@ -983,29 +1067,44 @@ namespace DungeonRush.EditorTools
         }
 
         /// <summary>
-        /// Stairs to the basement: the floor tile over the stairwell is hidden when the stairs appear,
-        /// revealing a KayKit walled staircase descending into the dark, lit by torches.
+        /// Clean KayKit descending stone staircase to the next floor: hides the floor tiles over the
+        /// stairwell when revealed, framed by KayKit pillars, open stairwell steps, side walls, and torches.
         /// </summary>
-        private static void StairsDown(Transform stairs, Transform room)
+        private static void StairsDown(Transform stairs, Transform room, Color? glowColor = null, bool ironRails = false)
         {
             var covered = new List<GameObject>();
             if (room != null)
             {
+                Transform backing = room.Find("Floor_Backing");
+                if (backing != null) covered.Add(backing.gameObject);
                 Transform tiles = room.Find("FloorTiles");
                 if (tiles != null)
                     foreach (Transform t in tiles)
                     {
                         Vector3 wp = t.position;
-                        if (Mathf.Abs(wp.x - stairs.position.x) < 1.8f && wp.z > stairs.position.z - 0.6f && wp.z < stairs.position.z + 3.2f) covered.Add(t.gameObject);
+                        if (Mathf.Abs(wp.x - stairs.position.x) < 2.2f && wp.z > stairs.position.z - 0.8f && wp.z < stairs.position.z + 3.4f) covered.Add(t.gameObject);
                     }
             }
             stairs.gameObject.AddComponent<ToggleOnEnable>().hide = covered.ToArray();
 
             Material m = KKBuild.Env;
-            KN.PlaceBox(KN.KayKit(KK.D("stairs_walled")), stairs, new Vector3(0f, -2.25f, 1.5f), 180f, new Vector3(3.3f, 2.25f, 3f), m);
-            Prim(PrimitiveType.Cube, "Dark", new Vector3(0f, -2.4f, 1.5f), new Vector3(3.6f, 0.1f, 3.4f), Dark, stairs, false);
-            KKBuild.WallTorch(stairs, new Vector3(-1.55f, -0.6f, 2.2f), 90f);
-            KKBuild.WallTorch(stairs, new Vector3(1.55f, -0.6f, 2.2f), -90f);
+            Color lightTint = glowColor ?? Palette.Ember;
+
+            // Open KayKit entrance pillars (no blocking wall in front!) + descending KayKit walled staircase.
+            foreach (float sx in new[] { -1.95f, 1.95f })
+                KKBuild.Pillar(stairs, new Vector3(sx, 0f, -0.15f), 3.1f, 0.85f);
+
+            KN.PlaceBox(KN.KayKit(KK.D("stairs_walled")), stairs, new Vector3(0f, -2.25f, 1.55f), 180f, new Vector3(3.4f, 2.25f, 3.2f), m);
+
+            // Low KayKit stone side barriers framing the stairwell opening.
+            foreach (float sx in new[] { -1.85f, 1.85f })
+                KN.PlaceBox(KN.KayKit(KK.D("barrier_half")), stairs, new Vector3(sx, 0f, 1.55f), 90f, new Vector3(3.1f, 0.85f, 0.35f), ironRails ? KN.Iron : m);
+
+            Prim(PrimitiveType.Cube, "Dark", new Vector3(0f, -2.4f, 1.6f), new Vector3(3.6f, 0.1f, 3.4f), Dark, stairs, false);
+            Combat.FireFx.CreateFlame(stairs, new Vector3(0f, -1.6f, 2.2f), 0.7f, false, "StairGlow");
+            PointLight(stairs, new Vector3(0f, -0.4f, 1.8f), lightTint, 8f, 3.2f);
+            KKBuild.WallTorch(stairs, new Vector3(-1.65f, 0.35f, 1.9f), 90f);
+            KKBuild.WallTorch(stairs, new Vector3(1.65f, 0.35f, 1.9f), -90f);
         }
 
         /// <summary>A purely decorative object: the KayKit model when available, else the greybox primitive.</summary>

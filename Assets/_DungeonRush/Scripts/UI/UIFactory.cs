@@ -94,7 +94,7 @@ namespace DungeonRush.UI
         /// </summary>
         public static Image FramedBar(Transform parent, string name, Color fillColor, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, float pad = 5f)
         {
-            Image bg = Panel(parent, name, new Color(0.02f, 0.02f, 0.03f, 0.85f), anchor, anchor, pivot, position, size);
+            Image bg = Panel(parent, name, new Color(0.02f, 0.02f, 0.03f, 0.88f), anchor, anchor, pivot, position, size);
             bg.sprite = WhiteSprite;
             bg.type = Image.Type.Simple;
             bg.raycastTarget = false;
@@ -106,6 +106,13 @@ namespace DungeonRush.UI
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillOrigin = 0;
             fill.raycastTarget = false;
+            // Subtle top specular highlight strip for beveled RPG gauge depth.
+            Image shine = Panel(bg.transform, "Shine", new Color(1f, 0.96f, 0.88f, 0.16f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
+            shine.rectTransform.offsetMin = new Vector2(pad, -pad - 3f);
+            shine.rectTransform.offsetMax = new Vector2(-pad, -pad);
+            shine.sprite = WhiteSprite;
+            shine.type = Image.Type.Simple;
+            shine.raycastTarget = false;
             AddFrame(bg.transform, FrameGold, FrameSprite, -5f);
             return fill;
         }
@@ -206,11 +213,12 @@ namespace DungeonRush.UI
             return img;
         }
 
-        /// <summary>A centred window with a gold title bar line.</summary>
+        /// <summary>A centred window with a gold title bar line and smooth open transition.</summary>
         public static Image Window(Transform parent, string name, Vector2 size, string title)
         {
             Image w = Panel(parent, name, PanelColor, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
             AddFrame(w.transform, FrameGold);
+            w.gameObject.AddComponent<WindowReveal>();
             if (!string.IsNullOrEmpty(title))
             {
                 Text t = Title(w.transform, "Title", title, 44, Gold, TextAnchor.UpperCenter);
@@ -270,7 +278,7 @@ namespace DungeonRush.UI
             var img = go.AddComponent<Image>();
             img.color = Color.white;
             if (ButtonSprite != null) { img.sprite = ButtonSprite; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = BorderScale; }
-            go.AddComponent<ButtonJuice>();
+            var juice = go.AddComponent<ButtonJuice>();
             var b = go.AddComponent<Button>();
             ColorBlock cb = b.colors;
             cb.normalColor = ButtonColor;
@@ -289,8 +297,15 @@ namespace DungeonRush.UI
             le.preferredWidth = size.x;
             le.preferredHeight = size.y;
 
+            juice.frame = AddFrame(go.transform, FrameDim, FrameSprite, -2f);
+            if (size.x >= 180f)
+            {
+                juice.marker = Icon(go.transform, "Marker", Icons.Diamond, new Color(Gold.r, Gold.g, Gold.b, 0f), new Vector2(0f, 0.5f), new Vector2(26f, 0f), 16f);
+            }
+
             Text t = Label(go.transform, "Label", label, 30, Parchment, TextAnchor.MiddleCenter);
             Place(t.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            juice.label = t;
             return b;
         }
 
@@ -312,19 +327,28 @@ namespace DungeonRush.UI
             RectTransform row = Rect(parent, "Row_" + label, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700f, 52f));
             row.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
             Text l = Label(row, "Label", label, 28, Parchment);
-            Place(l.rectTransform, new Vector2(0f, 0f), new Vector2(0.42f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            Place(l.rectTransform, new Vector2(0f, 0f), new Vector2(0.40f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
 
-            RectTransform sliderRt = Rect(row, "Slider", new Vector2(0.45f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0f, 22f));
+            RectTransform sliderRt = Rect(row, "Slider", new Vector2(0.43f, 0.5f), new Vector2(0.88f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0f, 22f));
             Image bg = sliderRt.gameObject.AddComponent<Image>();
-            bg.color = new Color(0.2f, 0.18f, 0.17f);
+            bg.color = new Color(0.08f, 0.07f, 0.08f, 0.92f);
+            bg.sprite = WhiteSprite;
             var s = sliderRt.gameObject.AddComponent<Slider>();
 
-            RectTransform fillArea = Stretch(sliderRt, "FillArea");
-            Image fill = Panel(fillArea, "Fill", new Color(0.85f, 0.55f, 0.2f), Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            RectTransform fillArea = Stretch(sliderRt, "FillArea", 3f);
+            Image fill = Panel(fillArea, "Fill", new Color(0.92f, 0.58f, 0.2f), Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            fill.sprite = Icons.BarGradient;
+            fill.type = Image.Type.Simple;
             fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+            AddFrame(sliderRt, FrameDim, FrameSprite, -3f);
 
             RectTransform handleArea = Stretch(sliderRt, "HandleArea");
-            Image handle = Panel(handleArea, "Handle", Gold, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18f, 14f));
+            Image handle = Panel(handleArea, "Handle", Gold, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18f, 12f));
+            handle.sprite = WhiteSprite;
+            handle.type = Image.Type.Simple;
+
+            Text pct = Label(row, "Pct", $"{Mathf.RoundToInt(value * 100f)}%", 24, Gold, TextAnchor.MiddleRight);
+            Place(pct.rectTransform, new Vector2(0.89f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, Vector2.zero);
 
             s.fillRect = fill.rectTransform;
             s.handleRect = handle.rectTransform;
@@ -332,7 +356,11 @@ namespace DungeonRush.UI
             s.minValue = 0f;
             s.maxValue = 1f;
             s.value = value;
-            s.onValueChanged.AddListener(v => onChanged(v));
+            s.onValueChanged.AddListener(v =>
+            {
+                pct.text = $"{Mathf.RoundToInt(v * 100f)}%";
+                onChanged(v);
+            });
             return s;
         }
 
@@ -341,16 +369,24 @@ namespace DungeonRush.UI
             RectTransform row = Rect(parent, "Row_" + label, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700f, 48f));
             row.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
             Text l = Label(row, "Label", label, 28, Parchment);
-            Place(l.rectTransform, new Vector2(0f, 0f), new Vector2(0.8f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
+            Place(l.rectTransform, new Vector2(0f, 0f), new Vector2(0.75f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
 
-            Image box = Panel(row, "Box", new Color(0.2f, 0.18f, 0.17f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
-            Image check = Panel(box.transform, "Check", Gold, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26f, 26f));
+            Image pill = Panel(row, "Pill", value ? new Color(0.45f, 0.28f, 0.1f, 0.95f) : new Color(0.11f, 0.1f, 0.11f, 0.95f),
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(116f, 38f));
+            Image pillFrame = AddFrame(pill.transform, value ? Gold : FrameDim, FrameSprite, -2f);
+            Text stateText = Label(pill.transform, "State", value ? "ON" : "OFF", 22, value ? Gold : new Color(0.65f, 0.6f, 0.55f), TextAnchor.MiddleCenter);
+            Place(stateText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            stateText.fontStyle = FontStyle.Bold;
+
             var t = row.gameObject.AddComponent<Toggle>();
-            t.targetGraphic = box;
-            t.graphic = check;
+            t.targetGraphic = pill;
             t.isOn = value;
             t.onValueChanged.AddListener(v =>
             {
+                pill.color = v ? new Color(0.45f, 0.28f, 0.1f, 0.95f) : new Color(0.11f, 0.1f, 0.11f, 0.95f);
+                if (pillFrame != null) pillFrame.color = v ? Gold : FrameDim;
+                stateText.text = v ? "ON" : "OFF";
+                stateText.color = v ? Gold : new Color(0.65f, 0.6f, 0.55f);
                 AudioManager.Play(Sfx.UiClick, 0.6f, 0.02f);
                 onChanged(v);
             });
@@ -396,16 +432,31 @@ namespace DungeonRush.UI
         }
     }
 
-    /// <summary>Buttons swell slightly when hovered/selected and dip when pressed.</summary>
+    /// <summary>Buttons swell slightly when hovered/selected, brighten their gold frame, and reveal a diamond marker.</summary>
     public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler, IPointerDownHandler, IPointerUpHandler
     {
+        public Image frame;
+        public Image marker;
+        public Text label;
+
         private bool hover, selected, pressed;
 
         private void Update()
         {
-            float target = pressed ? 0.96f : (hover || selected) ? 1.04f : 1f;
-            float s = Mathf.MoveTowards(transform.localScale.x, target, Time.unscaledDeltaTime * 1.2f);
+            bool active = hover || selected;
+            float dt = Time.unscaledDeltaTime;
+            float target = pressed ? 0.97f : active ? 1.035f : 1f;
+            float s = Mathf.MoveTowards(transform.localScale.x, target, dt * 1.4f);
             transform.localScale = new Vector3(s, s, 1f);
+            if (frame != null) frame.color = Color.Lerp(frame.color, active ? UIFactory.Gold : UIFactory.FrameDim, dt * 14f);
+            if (label != null) label.color = Color.Lerp(label.color, active ? UIFactory.Gold : UIFactory.Parchment, dt * 14f);
+            if (marker != null)
+            {
+                Color c = marker.color;
+                c.a = Mathf.MoveTowards(c.a, active ? 1f : 0f, dt * 8f);
+                marker.color = c;
+                marker.rectTransform.localScale = Vector3.one * (0.7f + c.a * 0.3f);
+            }
         }
 
         public void OnPointerEnter(PointerEventData e) => hover = true;
@@ -414,5 +465,29 @@ namespace DungeonRush.UI
         public void OnDeselect(BaseEventData e) => selected = false;
         public void OnPointerDown(PointerEventData e) => pressed = true;
         public void OnPointerUp(PointerEventData e) => pressed = false;
+    }
+
+    /// <summary>Smooth fade + subtle scale-in transition when any modal window opens.</summary>
+    public class WindowReveal : MonoBehaviour
+    {
+        private CanvasGroup group;
+        private float t;
+
+        private void Awake()
+        {
+            group = gameObject.GetComponent<CanvasGroup>();
+            if (group == null) group = gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+            transform.localScale = Vector3.one * 0.94f;
+        }
+
+        private void Update()
+        {
+            if (t >= 1f) return;
+            t = Mathf.Clamp01(t + Time.unscaledDeltaTime / 0.16f);
+            float ease = 1f - Mathf.Pow(1f - t, 3f);
+            if (group != null) group.alpha = ease;
+            transform.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, ease);
+        }
     }
 }

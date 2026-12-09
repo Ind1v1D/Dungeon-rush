@@ -14,26 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DungeonRush.Enemies.EnemyData
   displayName: Frost Crawler
   maxHealth: 45
-  moveSpeed: 2.2
-  turnSpeed: 420
+  moveSpeed: 3.4
+  turnSpeed: 540
   emberReward: 8
-  detectRange: 11
-  loseRange: 16
-  attackRange: 7
+  detectRange: 14
+  loseRange: 20
+  attackRange: 8.5
   damage: 18
   attackReach: 1.2
   attackRadius: 1.1
   knockback: 10
-  telegraphTime: 0.8
+  telegraphTime: 0.75
   activeTime: 0.55
-  recoverTime: 1.4
+  recoverTime: 1.15
   lungeSpeed: 4
-  attackCooldown: 0.8
+  attackCooldown: 0.55
   hurtStunTime: 0.3
   staggeredByLightHits: 1
   knockbackResistance: 0
   specialRange: 3
-  specialSpeed: 14
+  specialSpeed: 15
   specialDamage: 15
   preferredDistance: 7
   blockAngle: 120

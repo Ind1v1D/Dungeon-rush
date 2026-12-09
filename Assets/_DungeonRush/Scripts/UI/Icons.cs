@@ -104,6 +104,12 @@ namespace DungeonRush.UI
         /// <summary>Vertical gradient for bar fills: bright top highlight to a darker base.</summary>
         public static Sprite BarGradient => Get("bar", c => c.BarGradient());
 
+        /// <summary>Smooth left-to-right fade (opaque left, transparent right) for menu scrims.</summary>
+        public static Sprite HorizontalFade => Get("hfade", c => c.HorizontalFade());
+
+        /// <summary>Smooth radial edge vignette (clear centre, shaded edges) for menus and low-HP danger.</summary>
+        public static Sprite Vignette => Get("vignette", c => c.Vignette());
+
         private static Sprite Get(string key, System.Action<IconCanvas> paint)
         {
             if (Cache.TryGetValue(key, out Sprite s) && s != null) return s;
@@ -216,6 +222,31 @@ namespace DungeonRush.UI
                     if (t > 0.94f) v = 0.75f;
                     for (int x = 0; x < Size; x++) px[y * Size + x] = new Color(Mathf.Min(1f, v), Mathf.Min(1f, v), Mathf.Min(1f, v), 1f);
                 }
+            }
+
+            public void HorizontalFade()
+            {
+                for (int y = 0; y < Size; y++)
+                    for (int x = 0; x < Size; x++)
+                    {
+                        float t = x / (Size - 1f);
+                        float a = Mathf.Pow(1f - t, 1.65f);
+                        px[y * Size + x] = new Color(1f, 1f, 1f, a);
+                    }
+            }
+
+            public void Vignette()
+            {
+                float half = (Size - 1f) * 0.5f;
+                for (int y = 0; y < Size; y++)
+                    for (int x = 0; x < Size; x++)
+                    {
+                        float dx = (x - half) / half;
+                        float dy = (y - half) / half;
+                        float r = Mathf.Sqrt(dx * dx + dy * dy);
+                        float a = Mathf.Clamp01((r - 0.52f) / 0.78f);
+                        px[y * Size + x] = new Color(1f, 1f, 1f, a * a);
+                    }
             }
 
             private static float SegDist(Vector2 p, Vector2 a, Vector2 b)

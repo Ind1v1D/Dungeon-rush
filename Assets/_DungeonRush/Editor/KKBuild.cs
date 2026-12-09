@@ -46,7 +46,13 @@ namespace DungeonRush.EditorTools
                     double r = rng.NextDouble();
                     string tile = r < 0.05 ? "floor_tile_large_rocks" : (act == 2 && r < 0.09 ? "floor_tile_big_grate" : "floor_tile_large");
                     var pos = new Vector3(center.x - width * 0.5f + sx * (i + 0.5f), -0.06f, center.z - depth * 0.5f + sz * (j + 0.5f));
-                    Static(KK.Place(KK.D(tile), t, pos, 90f * rng.Next(4), new Vector3(sx / 4f, KK.Env, sz / 4f), Env));
+                    int rotStep = rng.Next(4);
+                    // Match local X/Z scale to rotation so non-square tiles never leave gaps when turned 90/270 degrees,
+                    // and add a tiny 2% overlap to seal KayKit's beveled tile edges.
+                    bool swapped = rotStep % 2 == 1;
+                    float scaleX = (swapped ? sz : sx) / 4f * 1.02f;
+                    float scaleZ = (swapped ? sx : sz) / 4f * 1.02f;
+                    Static(KK.Place(KK.D(tile), t, pos, 90f * rotStep, new Vector3(scaleX, KK.Env, scaleZ), Env));
                 }
         }
 
@@ -188,6 +194,20 @@ namespace DungeonRush.EditorTools
             ("Death", "Death_C_Skeletons"), ("DeathPose", "Death_C_Pose"), ("Spawn", "Spawn_Ground_Skeletons"),
         };
 
+        private static readonly (string, string)[] CrawlerMap =
+        {
+            ("Idle", "Idle_Combat"), ("CombatIdle", "Idle_Combat"), ("Walk", "Running_B"), ("Run", "Running_C"),
+            ("Windup", "Idle_Combat"), ("Attack", "Running_C"), ("Hit", "Hit_A"),
+            ("Death", "Death_A"), ("DeathPose", "Death_A_Pose"), ("Spawn", "Spawn_Ground_Skeletons"),
+        };
+
+        private static readonly (string, string)[] ImpMap =
+        {
+            ("Idle", "Idle"), ("CombatIdle", "Idle_Combat"), ("Walk", "Running_C"), ("Run", "Running_C"),
+            ("Windup", "Idle_Combat"), ("Attack", "Unarmed_Melee_Attack_Punch_A"), ("Hit", "Hit_A"),
+            ("Death", "Death_C_Skeletons"), ("DeathPose", "Death_C_Pose"), ("Spawn", "Spawn_Ground_Skeletons"),
+        };
+
         private static readonly (string, string)[] WarriorMap =
         {
             ("Idle", "Idle"), ("CombatIdle", "Blocking"), ("Walk", "Walking_B"), ("Run", "Running_A"),
@@ -242,6 +262,39 @@ namespace DungeonRush.EditorTools
             Transform v = EnemyModel(e, "Skeleton_Minion.glb", KK.Char, KK.Atlas("Shade", KK.SkeletonTex, new Color(0.44f, 0.38f, 0.58f), 0.05f), "Shade", MinionMap, null, out GameObject m);
             Transform eyes = KK.FindDeep(m.transform, "Skeleton_Minion_Eyes");
             if (eyes != null) eyes.GetComponent<Renderer>().sharedMaterial = KK.Atlas("ShadeEyes", KK.SkeletonTex, Palette.EnemyEyes, 4f, 0.2f, Palette.EnemyEyes);
+            return v;
+        }
+
+        public static Transform Crawler(GameObject e)
+        {
+            Material mat = KK.Atlas("Crawler", KK.SkeletonTex, new Color(0.58f, 0.88f, 1f), 0.35f, 0.7f, Palette.Ice);
+            Transform v = EnemyModel(e, "Skeleton_Rogue.glb", KK.Char * 0.96f, mat, "Crawler", CrawlerMap, null, out GameObject m);
+            Transform eyes = KK.FindDeep(m.transform, "Skeleton_Rogue_Eyes");
+            if (eyes != null) eyes.GetComponent<Renderer>().sharedMaterial = KK.Atlas("CrawlerEyes", KK.SkeletonTex, new Color(0.75f, 0.98f, 1f), 5f, 0.2f, Palette.Ice);
+            Transform hood = KK.FindDeep(m.transform, "Skeleton_Rogue_Hood");
+            if (hood != null) hood.GetComponent<Renderer>().sharedMaterial = BuildKit.IceMat;
+            Transform cape = KK.FindDeep(m.transform, "Skeleton_Rogue_Cape");
+            if (cape != null) cape.GetComponent<Renderer>().sharedMaterial = BuildKit.IceMat;
+            KK.Attach(m, "handslot.r", "Weapons/Skeleton_Blade.gltf", BuildKit.IceMat);
+            KK.Attach(m, "handslot.l", "Weapons/Skeleton_Blade.gltf", BuildKit.IceMat);
+            GameObject shell = KK.Attach(m, "chest", "Weapons/shield_spikes.gltf", BuildKit.IceMat, new Vector3(15f, 180f, 0f));
+            if (shell != null)
+            {
+                shell.transform.localPosition = new Vector3(0f, 0.12f, -0.35f);
+                shell.transform.localScale = Vector3.one * 0.75f;
+            }
+            BuildKit.PointLight(v, new Vector3(0f, 1.1f, 0.35f), Palette.Ice, 4.5f, 1.1f);
+            return v;
+        }
+
+        public static Transform Imp(GameObject e)
+        {
+            Material mat = KK.Atlas("Imp", KK.SkeletonTex, new Color(1f, 0.45f, 0.14f), 0.75f, 0.3f, Palette.Lava);
+            Transform v = EnemyModel(e, "Skeleton_Minion.glb", KK.Char * 0.62f, mat, "Imp", ImpMap, null, out GameObject m);
+            Transform eyes = KK.FindDeep(m.transform, "Skeleton_Minion_Eyes");
+            if (eyes != null) eyes.GetComponent<Renderer>().sharedMaterial = KK.Atlas("ImpEyes", KK.SkeletonTex, Palette.Gold, 5f, 0.2f, Palette.Gold);
+            Combat.FireFx.CreateFlame(v, new Vector3(0f, 1.05f, 0f), 0.28f, false, "ImpFlame");
+            BuildKit.PointLight(v, new Vector3(0f, 0.9f, 0f), Palette.Ember, 3.5f, 1.1f);
             return v;
         }
 

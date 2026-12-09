@@ -30,6 +30,7 @@ namespace DungeonRush.EditorTools
         public const string GenEnemyData = Gen + "/EnemyData";
         public const string GenPostProcessing = Gen + "/PostProcessing";
         public const string GenTextures = Gen + "/Textures";
+        public const string GenMeshes = Gen + "/Meshes";
         public const string SceneDir = Root + "/Scenes";
 
         public static Material Floor, Wall, Trim, Prop;
@@ -313,6 +314,8 @@ namespace DungeonRush.EditorTools
             if (KK.Available)
             {
                 slab.GetComponent<Renderer>().enabled = false;
+                // Subtle stone backing just below the tile surface so beveled edges or room joins never reveal black void lines.
+                Prim(PrimitiveType.Cube, name + "_Backing", center + new Vector3(0f, -0.14f, 0f), new Vector3(width + 0.2f, 0.1f, depth + 0.2f), Floor, parent, false);
                 KKBuild.Tiles(parent, center, width, depth);
             }
             return slab;
@@ -363,14 +366,28 @@ namespace DungeonRush.EditorTools
         {
             Transform root = Group(name, parent, pos);
             GameObject slab = Prim(PrimitiveType.Cube, "Gate", new Vector3(0f, 1.5f, 0f), alongX ? new Vector3(width, 3f, 0.4f) : new Vector3(0.4f, 3f, width), Iron, root);
-            int bars = Mathf.Max(2, Mathf.RoundToInt(width / 0.7f));
-            for (int i = 0; i < bars; i++)
+            if (KN.Available)
             {
-                float o = -width * 0.5f + (i + 0.5f) * width / bars;
-                Prim(PrimitiveType.Cube, "Bar", alongX ? new Vector3(o, 1.5f, -0.25f) : new Vector3(-0.25f, 1.5f, o),
-                    alongX ? new Vector3(0.12f, 3f, 0.12f) : new Vector3(0.12f, 3f, 0.12f), Trim, root, false);
+                slab.GetComponent<Renderer>().enabled = false;
+                GameObject gate = KN.PlaceBox("Castle/metal-gate.glb", root, Vector3.zero, alongX ? 0f : 90f, new Vector3(width, 3.05f, 0.36f), KN.Iron);
+                if (gate != null)
+                {
+                    foreach (Transform t in gate.GetComponentsInChildren<Transform>(true))
+                        GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+                    gate.AddComponent<FadeableWall>();
+                }
             }
-            slab.AddComponent<FadeableWall>();
+            else
+            {
+                int bars = Mathf.Max(2, Mathf.RoundToInt(width / 0.7f));
+                for (int i = 0; i < bars; i++)
+                {
+                    float o = -width * 0.5f + (i + 0.5f) * width / bars;
+                    Prim(PrimitiveType.Cube, "Bar", alongX ? new Vector3(o, 1.5f, -0.25f) : new Vector3(-0.25f, 1.5f, o),
+                        new Vector3(0.12f, 3f, 0.12f), Trim, root, false);
+                }
+                slab.AddComponent<FadeableWall>();
+            }
             var d = root.gameObject.AddComponent<Door>();
             d.persistentId = id;
             d.startsOpen = startsOpen;
@@ -713,17 +730,17 @@ namespace DungeonRush.EditorTools
 
         public static EnemyData CrawlerData => Data("FrostCrawler", d =>
         {
-            d.displayName = "Frost Crawler"; d.maxHealth = 45f; d.moveSpeed = 2.2f; d.detectRange = 11f; d.loseRange = 16f;
-            d.attackRange = 7f; d.damage = 18f; d.knockback = 10f; d.telegraphTime = 0.8f; d.activeTime = 0.55f;
-            d.recoverTime = 1.4f; d.attackCooldown = 0.8f; d.specialSpeed = 14f; d.emberReward = 8;
-            d.telegraphColor = new Color(0.85f, 0.95f, 1f);
+            d.displayName = "Frost Crawler"; d.maxHealth = 45f; d.moveSpeed = 3.4f; d.turnSpeed = 540f; d.detectRange = 14f; d.loseRange = 20f;
+            d.attackRange = 8.5f; d.damage = 18f; d.knockback = 10f; d.telegraphTime = 0.75f; d.activeTime = 0.55f;
+            d.recoverTime = 1.15f; d.attackCooldown = 0.55f; d.specialSpeed = 15f; d.emberReward = 8;
+            d.telegraphColor = new Color(0.75f, 0.95f, 1f);
         });
 
         public static EnemyData ImpData => Data("CinderImp", d =>
         {
-            d.displayName = "Cinder Imp"; d.maxHealth = 14f; d.moveSpeed = 4.2f; d.detectRange = 12f; d.loseRange = 18f;
-            d.attackRange = 1.3f; d.damage = 6f; d.telegraphTime = 0.35f; d.activeTime = 0.1f; d.recoverTime = 0.5f;
-            d.lungeSpeed = 6f; d.emberReward = 3; d.specialRange = 1.8f; d.specialDamage = 12f; d.knockback = 3f;
+            d.displayName = "Cinder Imp"; d.maxHealth = 14f; d.moveSpeed = 4.8f; d.turnSpeed = 520f; d.detectRange = 15f; d.loseRange = 22f;
+            d.attackRange = 1.45f; d.damage = 6f; d.telegraphTime = 0.32f; d.activeTime = 0.1f; d.recoverTime = 0.45f;
+            d.lungeSpeed = 6.5f; d.emberReward = 3; d.specialRange = 1.8f; d.specialDamage = 12f; d.knockback = 3f;
         });
 
         public static EnemyData WraithData => Data("AshWraith", d =>
@@ -790,7 +807,8 @@ namespace DungeonRush.EditorTools
 
         public static EnemyBase Crawler(Transform parent, Vector3 pos, float yaw = 180f)
         {
-            GameObject e = EnemyRoot(parent, "Frost Crawler", pos, yaw, 1.1f, 0.6f, 0.55f);
+            GameObject e = EnemyRoot(parent, "Frost Crawler", pos, yaw, 1.6f, 0.55f, 0.8f);
+            if (KK.Available) return Finish<ChargerEnemy>(e, CrawlerData, KKBuild.Crawler(e));
             Transform v = Group("Visual", e.transform);
             Material m = Mat("Crawler", Palette.Crawler, 0.15f, 0.7f);
             Prim(PrimitiveType.Sphere, "Shell", new Vector3(0f, 0.6f, 0f), new Vector3(1.2f, 0.7f, 1.6f), m, v, false);
@@ -840,7 +858,8 @@ namespace DungeonRush.EditorTools
 
         public static EnemyBase Imp(Transform parent, Vector3 pos, float yaw = 180f)
         {
-            GameObject e = EnemyRoot(parent, "Cinder Imp", pos, yaw, 0.9f, 0.3f, 0.45f);
+            GameObject e = EnemyRoot(parent, "Cinder Imp", pos, yaw, 1.05f, 0.34f, 0.52f);
+            if (KK.Available) return Finish<ImpEnemy>(e, ImpData, KKBuild.Imp(e));
             Transform v = Group("Visual", e.transform);
             Material m = Mat("Imp", Palette.Imp, 1.2f);
             Prim(PrimitiveType.Sphere, "Body", new Vector3(0f, 0.45f, 0f), new Vector3(0.6f, 0.55f, 0.6f), m, v, false);
@@ -979,14 +998,195 @@ namespace DungeonRush.EditorTools
             if (follow) go.AddComponent<FollowPlayer>().offset = new Vector3(0f, gravity > 0f ? 7f : 0.2f, 0f);
         }
 
+        /// <summary>Creates a GameObject with a custom saved procedural Mesh asset (faceted low-poly style).</summary>
+        public static GameObject MeshObj(string name, Mesh mesh, Vector3 pos, Vector3 scale, Material mat, Transform parent, Vector3? euler = null)
+        {
+            var go = new GameObject(name);
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(euler ?? Vector3.zero);
+            go.transform.localScale = scale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.On;
+            return go;
+        }
+
+        /// <summary>Flat-shaded double-ended hexagonal crystal mesh (saved in Generated/Meshes).</summary>
+        public static Mesh CrystalMesh()
+        {
+            EnsureGenFolder(GenMeshes);
+            string path = GenMeshes + "/M_ShardCrystal.asset";
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool created = mesh == null;
+            if (created) mesh = new Mesh { name = "ShardCrystal" };
+            else mesh.Clear();
+
+            const int sides = 6;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            Vector3 top = new Vector3(0f, 0.58f, 0f);
+            Vector3 bot = new Vector3(0f, -0.58f, 0f);
+            Vector3[] upper = new Vector3[sides];
+            Vector3[] lower = new Vector3[sides];
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i / (float)sides * Mathf.PI * 2f;
+                upper[i] = new Vector3(Mathf.Cos(a) * 0.26f, 0.16f, Mathf.Sin(a) * 0.26f);
+                lower[i] = new Vector3(Mathf.Cos(a) * 0.21f, -0.14f, Mathf.Sin(a) * 0.21f);
+            }
+
+            void TriOut(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 center = (a + b + c) / 3f;
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                if (Vector3.Dot(n, center) < 0f) { var tmp = b; b = c; c = tmp; }
+                int idx = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c);
+                tris.Add(idx); tris.Add(idx + 1); tris.Add(idx + 2);
+            }
+
+            for (int i = 0; i < sides; i++)
+            {
+                int next = (i + 1) % sides;
+                TriOut(top, upper[next], upper[i]);
+                TriOut(upper[i], upper[next], lower[next]);
+                TriOut(upper[i], lower[next], lower[i]);
+                TriOut(lower[i], lower[next], bot);
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            if (created) AssetDatabase.CreateAsset(mesh, path);
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>Flat-shaded regal 8-point flared crown mesh (saved in Generated/Meshes).</summary>
+        public static Mesh CrownMesh()
+        {
+            EnsureGenFolder(GenMeshes);
+            string path = GenMeshes + "/M_RoyalCrown.asset";
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool created = mesh == null;
+            if (created) mesh = new Mesh { name = "RoyalCrown" };
+            else mesh.Clear();
+
+            const int segs = 16; // 8 points (every 2 segments)
+            const float rBotOut = 0.52f, rTopOut = 0.58f, rBotIn = 0.42f, rTopIn = 0.48f;
+            const float bandH = 0.28f;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+
+            void TriDir(Vector3 a, Vector3 b, Vector3 c, Vector3 desiredNormal)
+            {
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                if (Vector3.Dot(n, desiredNormal) < 0f) { var tmp = b; b = c; c = tmp; }
+                int idx = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c);
+                tris.Add(idx); tris.Add(idx + 1); tris.Add(idx + 2);
+            }
+            void QuadDir(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 desiredNormal)
+            {
+                TriDir(a, b, c, desiredNormal);
+                TriDir(a, c, d, desiredNormal);
+            }
+
+            Vector3 Ring(float r, float y, int i)
+            {
+                float a = i / (float)segs * Mathf.PI * 2f;
+                return new Vector3(Mathf.Sin(a) * r, y, Mathf.Cos(a) * r);
+            }
+
+            for (int i = 0; i < segs; i++)
+            {
+                int n = (i + 1) % segs;
+                Vector3 bo0 = Ring(rBotOut, 0f, i), bo1 = Ring(rBotOut, 0f, n);
+                Vector3 to0 = Ring(rTopOut, bandH, i), to1 = Ring(rTopOut, bandH, n);
+                Vector3 bi0 = Ring(rBotIn, 0f, i), bi1 = Ring(rBotIn, 0f, n);
+                Vector3 ti0 = Ring(rTopIn, bandH, i), ti1 = Ring(rTopIn, bandH, n);
+
+                Vector3 mid = (bo0 + bo1) * 0.5f;
+                Vector3 outDir = new Vector3(mid.x, 0f, mid.z).normalized;
+
+                QuadDir(bo0, to0, to1, bo1, outDir);
+                QuadDir(bi0, ti0, ti1, bi1, -outDir);
+                QuadDir(bi0, bo0, bo1, bi1, Vector3.down);
+                QuadDir(to0, ti0, ti1, to1, Vector3.up);
+            }
+
+            // 8 regal tapered spires flaring outward; index 0 (+Z) is the tallest front royal spire.
+            for (int p = 0; p < 8; p++)
+            {
+                int i0 = (p * 2 + segs - 1) % segs;
+                int iMid = p * 2;
+                int i1 = (p * 2 + 1) % segs;
+                float spireH = p == 0 ? 0.92f : (p % 2 == 0 ? 0.72f : 0.56f);
+                float flare = p == 0 ? 0.70f : 0.65f;
+                Vector3 tipOut = Ring(flare, spireH, iMid);
+                Vector3 tipIn = Ring(flare - 0.08f, spireH - 0.03f, iMid);
+                Vector3 oL = Ring(rTopOut, bandH, i0), oR = Ring(rTopOut, bandH, i1);
+                Vector3 iL = Ring(rTopIn, bandH, i0), iR = Ring(rTopIn, bandH, i1);
+
+                Vector3 radial = new Vector3(tipOut.x, 0f, tipOut.z).normalized;
+                Vector3 sideL = Vector3.Cross(Vector3.up, radial);
+
+                TriDir(oL, tipOut, oR, radial);
+                TriDir(iL, tipIn, iR, -radial);
+                QuadDir(oL, iL, tipIn, tipOut, -sideL);
+                QuadDir(oR, iR, tipIn, tipOut, sideL);
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            if (created) AssetDatabase.CreateAsset(mesh, path);
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>Builds a regal metallic-gold crown with glowing storm-violet gems for the Hollow King.</summary>
+        public static Transform RoyalCrown(Transform parent, Vector3 localPos, float scale)
+        {
+            Transform crown = Group("Crown", parent, localPos);
+            crown.localScale = Vector3.one * scale;
+            Material goldMat = Mat("RoyalCrownGold", new Color(1f, 0.8f, 0.28f), 0.55f, 0.8f);
+            if (goldMat.HasProperty("_Metallic")) goldMat.SetFloat("_Metallic", 0.85f);
+            EditorUtility.SetDirty(goldMat);
+            MeshObj("CrownBody", CrownMesh(), Vector3.zero, Vector3.one, goldMat, crown);
+
+            Material gemMat = Mat("RoyalCrownGem", new Color(0.8f, 0.5f, 1f), 3.6f, 0.9f);
+            Mesh gemMesh = CrystalMesh();
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * Mathf.PI * 0.5f;
+                Vector3 p = new Vector3(Mathf.Sin(a) * 0.57f, 0.16f, Mathf.Cos(a) * 0.57f);
+                MeshObj("CrownGem", gemMesh, p, i == 0 ? new Vector3(0.26f, 0.24f, 0.18f) : new Vector3(0.2f, 0.18f, 0.15f), gemMat, crown, new Vector3(0f, i * 90f, 0f));
+            }
+            return crown;
+        }
+
         public static ShardGuide Shard(Vector3 pos, Color crystal, Transform[] waypoints)
         {
             Transform root = Group("ShardGuide");
             root.position = pos;
-            GameObject c = Prim(PrimitiveType.Cube, "Crystal", Vector3.zero, new Vector3(0.3f, 0.45f, 0.3f), Mat("Shard_" + ColorUtility.ToHtmlStringRGB(crystal), crystal, 3f), root, false, new Vector3(45f, 0f, 45f));
-            Light l = PointLight(root, Vector3.zero, Palette.Gold, 7f, 1.8f);
+            Color bright = Color.Lerp(crystal, Color.white, 0.58f);
+            Material coreMat = Mat("Shard_" + ColorUtility.ToHtmlStringRGB(crystal), bright, 3.6f, 0.9f);
+            GameObject c = MeshObj("Crystal", CrystalMesh(), Vector3.zero, Vector3.one * 0.62f, coreMat, root);
+            c.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            Material haloMat = TransparentMat("ShardHalo_" + ColorUtility.ToHtmlStringRGB(crystal), new Color(bright.r, bright.g, bright.b, 0.28f), 2.4f);
+            GameObject halo = Prim(PrimitiveType.Sphere, "Halo", Vector3.zero, Vector3.one * 0.72f, haloMat, root, false);
+            halo.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            Light l = PointLight(root, Vector3.zero, Color.Lerp(crystal, Color.white, 0.48f), 9.5f, 2.6f);
             var g = root.gameObject.AddComponent<ShardGuide>();
             g.crystal = c.transform;
+            g.halo = halo.transform;
             g.glow = l;
             g.waypoints = waypoints;
             return g;

@@ -21,11 +21,13 @@ namespace DungeonRush.Enemies
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetTutorial() => tutorialShown = false;
 
-        protected override float TelegraphTurnFactor => 0.25f;
+        // Track aggressively during the first 65% of windup, then lock direction so the player gets a clean dodge window.
+        protected override float TelegraphTurnFactor => stateTimer > data.telegraphTime * 0.35f ? 0.85f : 0.05f;
+        protected override float AttackAnimSpeed => 2.3f;
 
         protected override void TickChase()
         {
-            Face(toPlayer, 1f);
+            Face(toPlayer, 1.35f);
             if (distance <= data.attackRange && Time.time >= cooldownUntil) { Enter(State.Telegraph); return; }
             planar = Steer(toPlayer.normalized) * data.moveSpeed;
         }
@@ -49,21 +51,26 @@ namespace DungeonRush.Enemies
                 marker = null;
             }
 
-            if (s == State.Attack) AudioManager.Play(Sfx.Dash, 0.6f);
+            if (s == State.Attack)
+            {
+                attackDirection = transform.forward;
+                AudioManager.Play(Sfx.Dash, 0.7f);
+                Vfx.Burst(transform.position + Vector3.up * 0.7f, new Color(0.7f, 0.95f, 1f), 14, 4.5f, 0.16f, 0.45f);
+            }
         }
 
         protected override void TickTelegraph()
         {
             if (marker != null) marker.transform.rotation = Quaternion.LookRotation(transform.forward);
             if (marker != null) marker.transform.position = new Vector3(transform.position.x, 0.03f, transform.position.z) + transform.forward * data.specialSpeed * data.activeTime * 0.5f;
-            if (Random.value < 0.3f) Vfx.Puff(transform.position + Vector3.up * 0.5f, new Color(0.7f, 0.9f, 1f), 0.2f);
+            if (Time.deltaTime > 0f && Random.value < 0.35f) Vfx.Puff(transform.position + Vector3.up * 0.6f, new Color(0.72f, 0.94f, 1f), 0.22f);
         }
 
         protected override void TickAttack()
         {
             planar = attackDirection * data.specialSpeed;
-            if (!attackLanded) attackLanded = TryHitPlayer(0.7f, 1.0f, data.damage, data.knockback);
-            if (Random.value < 0.6f) Vfx.Puff(transform.position + Vector3.up * 0.3f, new Color(0.7f, 0.9f, 1f), 0.25f);
+            if (!attackLanded) attackLanded = TryHitPlayer(0.75f, 1.05f, data.damage, data.knockback);
+            if (Time.deltaTime > 0f && Random.value < 0.7f) Vfx.Puff(transform.position + Vector3.up * 0.4f, new Color(0.7f, 0.95f, 1f), 0.26f);
 
             if ((controller.collisionFlags & CollisionFlags.Sides) != 0 && stateTimer < data.activeTime - 0.08f && !attackLanded)
             {

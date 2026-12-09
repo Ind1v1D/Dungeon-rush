@@ -111,7 +111,11 @@ namespace DungeonRush.Enemies
             switch (CurrentState)
             {
                 case State.Idle:
-                    if (playerValid && distance <= data.detectRange) Enter(State.Chase);
+                    if (playerValid && distance <= data.detectRange)
+                    {
+                        Enter(State.Chase);
+                        AlertNearby(7f);
+                    }
                     break;
 
                 case State.Chase:
@@ -243,6 +247,7 @@ namespace DungeonRush.Enemies
             bool stagger = info.IsHeavy || (data.staggeredByLightHits && CurrentState != State.Attack);
             if (stagger) Stagger(data.hurtStunTime * (info.IsHeavy ? 2f : 1f));
             else if (CurrentState == State.Idle) Enter(State.Chase);
+            AlertNearby(8f);
         }
 
         public virtual void Stagger(float seconds)
@@ -343,6 +348,17 @@ namespace DungeonRush.Enemies
         public void Alert()
         {
             if (CurrentState == State.Idle) Enter(State.Chase);
+        }
+
+        /// <summary>Pack aggro: wake nearby idle allies when spotting or engaging the player.</summary>
+        protected void AlertNearby(float radius)
+        {
+            float r2 = radius * radius;
+            foreach (EnemyBase other in All)
+            {
+                if (other == null || other == this || !other.IsAlive || other.CurrentState != State.Idle) continue;
+                if (Flat(other.transform.position - transform.position).sqrMagnitude <= r2) other.Alert();
+            }
         }
 
         protected void Face(Vector3 direction, float speedMultiplier)

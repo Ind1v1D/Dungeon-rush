@@ -319,26 +319,50 @@ namespace DungeonRush.Player
             SnapFace(direction);
 
             float speed = dashDistance / dashDuration;
-            if (anim != null) anim.Action("Dash", dashDuration + 0.1f, 2f);
-            FireFx.MuzzleFlare(transform.position + Vector3.up * 0.75f, direction);
-            Vfx.Ring(transform.position + Vector3.up * 0.08f, new Color(1f, 0.55f, 0.12f), 0.75f, 18, 0.16f);
+            if (anim != null) anim.Action("Dash", dashDuration + 0.12f, 2.8f);
+            if (flash != null) flash.Flash(new Color(1f, 0.62f, 0.18f), dashDuration + 0.06f);
+            IsoCameraFollow.Shake(0.14f, 0.12f);
+
+            GameObject dashFlame = FireFx.CreateFlame(transform, new Vector3(0f, 0.85f, -0.2f), 0.72f, false, "DashFlame");
+            FireFx.MuzzleFlare(transform.position + Vector3.up * 0.85f, direction);
+            Vfx.Ring(transform.position + Vector3.up * 0.1f, new Color(1f, 0.68f, 0.18f), 1.05f, 24, 0.18f);
+            Vfx.Burst(transform.position + Vector3.up * 0.75f, new Color(1f, 0.78f, 0.28f), 16, 4.5f, 0.14f, 0.35f);
+
             float t = 0f;
             float nextBurn = 0f;
             float nextTrailPuff = 0f;
+            float nextRing = 0.045f;
             var burned = new System.Collections.Generic.HashSet<IDamageable>();
             while (t < dashDuration)
             {
-                controller.Move((direction * speed + Vector3.down * 2f) * Time.deltaTime);
-                Vfx.Burst(transform.position + Vector3.up * 0.6f, new Color(1f, 0.5f, 0.1f), 5, 2.2f, 0.16f, 0.42f);
-                if (t >= nextTrailPuff)
+                float dt = Time.deltaTime;
+                float k = t / dashDuration;
+                float speedEase = Mathf.Lerp(1.25f, 0.85f, k);
+                controller.Move((direction * speed * speedEase + Vector3.down * 2f) * dt);
+
+                // Dynamic forward rocket-lunge lean during Flame Dash.
+                if (visual != null)
+                    visual.localRotation = visualRestRotation * Quaternion.Euler(Mathf.Sin(k * Mathf.PI) * 24f, 0f, 0f);
+
+                if (dt > 0f)
                 {
-                    nextTrailPuff += 0.07f;
-                    Vfx.Puff(transform.position + Vector3.up * 0.12f, new Color(1f, 0.28f, 0.04f, 0.8f), 0.32f, 0.55f);
+                    Vfx.Burst(transform.position + Vector3.up * 0.65f - direction * 0.35f, new Color(1f, 0.55f, 0.12f), 6, 2.8f, 0.16f, 0.42f);
+                    if (t >= nextTrailPuff)
+                    {
+                        nextTrailPuff += 0.045f;
+                        Vfx.Puff(transform.position + Vector3.up * 0.16f, new Color(1f, 0.34f, 0.06f, 0.85f), 0.42f, 0.62f);
+                        Vfx.Puff(transform.position + Vector3.up * 0.75f - direction * 0.3f, new Color(1f, 0.72f, 0.22f, 0.8f), 0.28f, 0.32f);
+                    }
+                    if (t >= nextRing)
+                    {
+                        nextRing += 0.06f;
+                        Vfx.Ring(transform.position + Vector3.up * 0.12f, new Color(1f, 0.52f, 0.1f), 0.85f, 20, 0.14f);
+                    }
                 }
                 if (t >= nextBurn)
                 {
                     nextBurn += 0.04f;
-                    foreach (Collider c in Physics.OverlapSphere(transform.position + Vector3.up, 1.3f, ~0, QueryTriggerInteraction.Ignore))
+                    foreach (Collider c in Physics.OverlapSphere(transform.position + Vector3.up, 1.35f, ~0, QueryTriggerInteraction.Ignore))
                     {
                         if (c.transform.IsChildOf(transform)) continue;
                         IDamageable d = CombatUtil.DamageableOf(c);
@@ -348,17 +372,20 @@ namespace DungeonRush.Player
                         d.TakeDamage(new DamageInfo(dmg, gameObject, direction, 3f, false, DamageKind.Fire));
                     }
                 }
-                t += Time.deltaTime;
+                t += dt;
                 yield return null;
             }
 
-            yield return new WaitForSeconds(0.1f);
+            if (visual != null) visual.localRotation = visualRestRotation;
+            if (dashFlame != null) Destroy(dashFlame);
+            yield return new WaitForSeconds(0.08f);
             health.Invulnerable = false;
             planarVelocity = direction * moveSpeed * 0.6f;
             IsDashing = false;
-            FireFx.Explosion(transform.position + Vector3.up * 0.35f, 0.65f, new Color(1f, 0.48f, 0.08f));
-            Vfx.Ring(transform.position + Vector3.up * 0.08f, new Color(1f, 0.75f, 0.22f), 1.05f, 28, 0.13f);
-            Vfx.Burst(transform.position + Vector3.up * 0.65f, new Color(1f, 0.72f, 0.24f), 14, 3.5f, 0.12f, 0.45f);
+            IsoCameraFollow.Shake(0.16f, 0.14f);
+            FireFx.Explosion(transform.position + Vector3.up * 0.35f, 0.85f, new Color(1f, 0.52f, 0.1f));
+            Vfx.Ring(transform.position + Vector3.up * 0.08f, new Color(1f, 0.82f, 0.28f), 1.35f, 32, 0.16f);
+            Vfx.Burst(transform.position + Vector3.up * 0.7f, new Color(1f, 0.78f, 0.28f), 20, 4.5f, 0.14f, 0.5f);
         }
 
         private void OnDamaged(DamageInfo info)
@@ -377,6 +404,9 @@ namespace DungeonRush.Player
         private void OnDied()
         {
             StopAllCoroutines();
+            Transform df = transform.Find("DashFlame");
+            if (df != null) Destroy(df.gameObject);
+            if (visual != null) visual.localRotation = visualRestRotation;
             IsRolling = false;
             IsDashing = false;
             if (anim != null) anim.Death();

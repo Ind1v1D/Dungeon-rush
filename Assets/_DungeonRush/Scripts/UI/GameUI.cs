@@ -30,22 +30,26 @@ namespace DungeonRush.UI
         private RectTransform root;
         private RectTransform hud;
 
-        private Image hpFill, hpLag, staminaFill, bossFill, bossLag, chargeFill;
-        private Text hpText, flaskText, emberText, timerText, arenaText;
+        private Image hpFill, hpLag, staminaFill, staminaFrame, bossFill, bossLag, bossHeatFill, chargeFill;
+        private Image dangerVignette, dialogueGem;
+        private Text hpText, flaskText, emberText, emberGainText, timerText, actLabel, arenaText, boonText;
         private Text bossName, bossPhase;
-        private GameObject bossGroup, chargeGroup, arenaGroup;
+        private GameObject bossGroup, bossHeatGroup, chargeGroup, arenaGroup, boonBadge;
         private CanvasGroup hudGroup;
         private Image emblemIcon, emblemGlow, emberIcon, emberGlow;
         private RectTransform emberGroup;
         private readonly List<Image> flaskIcons = new List<Image>();
         private readonly Image[] slotFrames = new Image[3];
         private readonly Image[] slotIcons = new Image[3];
+        private readonly Image[] slotGlows = new Image[3];
         private readonly Text[] slotLabels = new Text[3];
         private readonly RectTransform[] slotRoots = new RectTransform[3];
         private AbilityWidget dashWidget, parryWidget, novaWidget;
+        private AbilityWidget[] abilityWidgets;
         private StaffWeapon staff;
-        private int shownEmbers = -1;
-        private float emberCountF;
+        private int shownEmbers = -1, lastRawEmbers = -1, emberGainAccum;
+        private float emberCountF, emberGainAt = -10f;
+        private float lastPlayerHp = -1f, hitVignetteAlpha;
 
         private class AbilityWidget
         {
@@ -190,6 +194,13 @@ namespace DungeonRush.UI
             hudGroup.blocksRaycasts = false;
             Vector2 tl = new Vector2(0f, 1f);
 
+            // Fullscreen edge vignette for damage hit-flash and low-health crimson heartbeat.
+            dangerVignette = UIFactory.Panel(hud, "DangerVignette", new Color(0.75f, 0.05f, 0.04f, 0f), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            dangerVignette.sprite = Icons.Vignette;
+            dangerVignette.type = Image.Type.Simple;
+            dangerVignette.rectTransform.offsetMin = dangerVignette.rectTransform.offsetMax = Vector2.zero;
+            dangerVignette.raycastTarget = false;
+
             Image shade = UIFactory.Icon(hud, "Shade", Icons.Glow, new Color(0f, 0f, 0f, 0.75f), tl, new Vector2(260f, -90f), 900f);
             shade.preserveAspect = false;
             shade.rectTransform.sizeDelta = new Vector2(980f, 420f);
@@ -208,18 +219,38 @@ namespace DungeonRush.UI
             hpText.fontStyle = FontStyle.Bold;
 
             staminaFill = UIFactory.FramedBar(hud, "StaminaBar", StaminaGreen, tl, tl, new Vector2(156f, -76f), new Vector2(340f, 20f), 4f);
+            Transform sf = staminaFill.transform.parent.Find("Frame");
+            if (sf != null) staminaFrame = sf.GetComponent<Image>();
             UIFactory.Icon(staminaFill.transform.parent, "Bolt", Icons.Bolt, new Color(0.85f, 1f, 0.7f), new Vector2(0f, 0.5f), new Vector2(-2f, 0f), 24f).transform.SetAsLastSibling();
 
             RectTransform flasks = UIFactory.Rect(hud, "Flasks", tl, tl, tl, new Vector2(156f, -104f), new Vector2(440f, 40f));
             flaskText = UIFactory.Label(flasks, "Key", "[F]", 22, new Color(0.85f, 0.8f, 0.7f), TextAnchor.MiddleLeft);
             UIFactory.Place(flaskText.rectTransform, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(50f, 0f));
 
-            emberGroup = UIFactory.Rect(hud, "Embers", tl, tl, tl, new Vector2(30f, -146f), new Vector2(300f, 48f));
+            emberGroup = UIFactory.Rect(hud, "Embers", tl, tl, tl, new Vector2(30f, -146f), new Vector2(320f, 48f));
             emberGlow = UIFactory.Icon(emberGroup, "Glow", Icons.Glow, new Color(1f, 0.65f, 0.2f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22f, 0f), 70f);
             emberIcon = UIFactory.Icon(emberGroup, "Coin", Icons.Coin, new Color(1f, 0.76f, 0.3f), new Vector2(0f, 0.5f), new Vector2(22f, 0f), 40f);
             emberText = UIFactory.Label(emberGroup, "Count", "0", 32, UIFactory.Gold, TextAnchor.MiddleLeft);
             UIFactory.Place(emberText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), new Vector2(52f, 0f), new Vector2(-52f, 0f));
             emberText.fontStyle = FontStyle.Bold;
+            emberGainText = UIFactory.Label(emberGroup, "Gain", "", 24, new Color(1f, 0.88f, 0.45f, 0f), TextAnchor.MiddleLeft);
+            UIFactory.Place(emberGainText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), new Vector2(156f, 0f), new Vector2(-156f, 0f));
+            emberGainText.fontStyle = FontStyle.Bold;
+
+            // Persistent Shrine Boon pill under the ember counter (only visible when a blessing is active).
+            Image boonPlate = UIFactory.FramedPanel(hud, "BoonBadge", new Color(0.1f, 0.07f, 0.04f, 0.88f), UIFactory.FrameGold,
+                tl, tl, tl, new Vector2(28f, -202f), new Vector2(270f, 38f));
+            boonBadge = boonPlate.gameObject;
+            UIFactory.Icon(boonPlate.transform, "Icon", Icons.Diamond, UIFactory.Gold, new Vector2(0f, 0.5f), new Vector2(20f, 0f), 18f);
+            boonText = UIFactory.Label(boonPlate.transform, "Text", "", 20, UIFactory.Gold, TextAnchor.MiddleLeft);
+            UIFactory.Place(boonText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(-42f, 0f));
+            boonBadge.SetActive(false);
+
+            // Subtle dark gradient dock backing behind bottom-left weapons and abilities.
+            Image dock = UIFactory.Panel(hud, "ActionDock", new Color(0.03f, 0.03f, 0.05f, 0.72f), Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(0f, 0f), new Vector2(760f, 178f));
+            dock.sprite = Icons.HorizontalFade;
+            dock.type = Image.Type.Simple;
+            dock.raycastTarget = false;
 
             string[] names = { "Sword", "Bow", "Staff" };
             Sprite[] icons = { Icons.Sword, Icons.Bow, Icons.Staff };
@@ -228,14 +259,19 @@ namespace DungeonRush.UI
                 Vector2 bl = Vector2.zero;
                 RectTransform slot = UIFactory.Rect(hud, "Slot" + i, bl, bl, new Vector2(0.5f, 0f), new Vector2(84f + i * 116f, 58f), new Vector2(100f, 100f));
                 slotRoots[i] = slot;
-                Image fill = UIFactory.Panel(slot, "Fill", new Color(0.06f, 0.05f, 0.06f, 0.9f), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                slotGlows[i] = UIFactory.Icon(slot, "ActiveGlow", Icons.Glow, new Color(1f, 0.68f, 0.22f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, 152f);
+                Image fill = UIFactory.Panel(slot, "Fill", new Color(0.06f, 0.05f, 0.06f, 0.92f), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
                 fill.rectTransform.offsetMin = new Vector2(4f, 4f);
                 fill.rectTransform.offsetMax = new Vector2(-4f, -4f);
                 fill.raycastTarget = false;
                 slotIcons[i] = UIFactory.Icon(slot, "Icon", icons[i], UIFactory.Parchment, new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), 62f);
                 slotFrames[i] = UIFactory.AddFrame(slot, UIFactory.FrameDim, UIFactory.SlotSprite, -4f);
-                Text key = UIFactory.Label(slot, "Key", (i + 1).ToString(), 22, new Color(0.9f, 0.85f, 0.75f), TextAnchor.UpperLeft);
-                UIFactory.Place(key.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(10f, -6f), new Vector2(-10f, -6f));
+                Image keyBadge = UIFactory.Panel(slot, "KeyCap", new Color(0.08f, 0.06f, 0.05f, 0.95f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(6f, -6f), new Vector2(26f, 26f));
+                keyBadge.sprite = UIFactory.WhiteSprite;
+                keyBadge.raycastTarget = false;
+                UIFactory.AddFrame(keyBadge.transform, UIFactory.FrameDim, UIFactory.SlotSprite, -1f);
+                Text key = UIFactory.Label(keyBadge.transform, "Key", (i + 1).ToString(), 18, UIFactory.Gold, TextAnchor.MiddleCenter);
+                UIFactory.Place(key.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
                 key.fontStyle = FontStyle.Bold;
                 Text label = UIFactory.Label(slot, "Name", names[i], 22, UIFactory.Parchment, TextAnchor.UpperCenter);
                 UIFactory.Place(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(40f, 30f));
@@ -245,13 +281,18 @@ namespace DungeonRush.UI
             dashWidget = BuildAbility("Dash", Icons.Flame, "Shift", new Vector2(420f, 58f));
             parryWidget = BuildAbility("Parry", Icons.Shield, "R", new Vector2(510f, 58f));
             novaWidget = BuildAbility("Nova", Icons.Staff, "RMB", new Vector2(600f, 58f));
+            abilityWidgets = new[] { dashWidget, parryWidget, novaWidget };
 
             Vector2 c = new Vector2(0.5f, 0.5f);
             chargeFill = UIFactory.FramedBar(hud, "BowCharge", UIFactory.Gold, c, c, new Vector2(0f, -96f), new Vector2(160f, 16f), 3f);
             chargeGroup = chargeFill.transform.parent.gameObject;
 
-            timerText = UIFactory.Label(hud, "Timer", "", 28, UIFactory.Parchment, TextAnchor.UpperRight);
-            UIFactory.Place(timerText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-30f, -24f), new Vector2(300f, 40f));
+            actLabel = UIFactory.Label(hud, "ActLabel", "", 20, UIFactory.FrameGold, TextAnchor.UpperRight);
+            UIFactory.Place(actLabel.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-30f, -22f), new Vector2(420f, 30f));
+            actLabel.fontStyle = FontStyle.Bold;
+
+            timerText = UIFactory.Label(hud, "Timer", "", 26, UIFactory.Parchment, TextAnchor.UpperRight);
+            UIFactory.Place(timerText.rectTransform, Vector2.one, Vector2.one, Vector2.one, new Vector2(-30f, -52f), new Vector2(300f, 38f));
 
             Image arenaPlate = UIFactory.FramedPanel(hud, "ArenaPlate", new Color(0.12f, 0.03f, 0.02f, 0.85f), UIFactory.FrameGold,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(460f, 56f));
@@ -260,16 +301,23 @@ namespace DungeonRush.UI
             UIFactory.Place(arenaText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
             Vector2 tc = new Vector2(0.5f, 1f);
-            bossLag = UIFactory.FramedBar(hud, "BossBar", new Color(1f, 0.92f, 0.75f, 0.85f), tc, tc, new Vector2(0f, -66f), new Vector2(840f, 28f));
+            bossLag = UIFactory.FramedBar(hud, "BossBar", new Color(1f, 0.92f, 0.75f, 0.85f), tc, tc, new Vector2(0f, -112f), new Vector2(680f, 28f));
             bossFill = AddOverlayFill(bossLag.transform.parent, new Color(0.72f, 0.16f, 0.5f), 5f);
             bossGroup = bossLag.transform.parent.gameObject;
             bossName = UIFactory.Title(bossGroup.transform, "Name", "", 34, UIFactory.Gold, TextAnchor.LowerCenter);
-            UIFactory.Place(bossName.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(0f, 40f));
-            Image dl = UIFactory.Divider(bossGroup.transform, new Vector2(0.5f, 1f), new Vector2(-280f, 28f), 200f, UIFactory.FrameGold);
+            UIFactory.Place(bossName.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(0f, 40f));
+            Image dl = UIFactory.Divider(bossGroup.transform, new Vector2(0.5f, 1f), new Vector2(-240f, 26f), 160f, UIFactory.FrameGold);
             dl.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-            UIFactory.Divider(bossGroup.transform, new Vector2(0.5f, 1f), new Vector2(280f, 28f), 200f, UIFactory.FrameGold);
-            bossPhase = UIFactory.Label(bossGroup.transform, "Phase", "", 22, UIFactory.Parchment, TextAnchor.UpperRight);
-            UIFactory.Place(bossPhase.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(0f, 30f));
+            UIFactory.Divider(bossGroup.transform, new Vector2(0.5f, 1f), new Vector2(240f, 26f), 160f, UIFactory.FrameGold);
+
+            // Dedicated Heat Bar for The Forgemaster, displayed directly below the Boss HP bar.
+            bossHeatFill = UIFactory.FramedBar(bossGroup.transform, "HeatBar", new Color(1f, 0.45f, 0.1f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(500f, 16f), 3f);
+            bossHeatGroup = bossHeatFill.transform.parent.gameObject;
+            UIFactory.Icon(bossHeatGroup.transform, "HeatIcon", Icons.Flame, EmberOrange, new Vector2(0f, 0.5f), new Vector2(-18f, 0f), 26f);
+            bossHeatGroup.SetActive(false);
+
+            bossPhase = UIFactory.Label(bossGroup.transform, "Phase", "", 22, UIFactory.Parchment, TextAnchor.UpperCenter);
+            UIFactory.Place(bossPhase.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(0f, 30f));
             bossGroup.SetActive(false);
 
             for (int i = 0; i < 16; i++)
@@ -311,8 +359,13 @@ namespace DungeonRush.UI
             w.Cooldown.fillOrigin = (int)Image.Origin360.Top;
             w.Cooldown.fillClockwise = false;
             w.Frame = UIFactory.AddFrame(r, UIFactory.FrameGold, UIFactory.SlotSprite, -4f);
-            w.Key = UIFactory.Label(r, "Key", key, 22, UIFactory.Parchment, TextAnchor.UpperCenter);
-            UIFactory.Place(w.Key.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(30f, 28f));
+            Image keyPill = UIFactory.Panel(r, "KeyCap", new Color(0.08f, 0.06f, 0.05f, 0.94f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(64f, 24f));
+            keyPill.sprite = UIFactory.WhiteSprite;
+            keyPill.raycastTarget = false;
+            UIFactory.AddFrame(keyPill.transform, UIFactory.FrameDim, UIFactory.SlotSprite, -1f);
+            w.Key = UIFactory.Label(keyPill.transform, "Key", key, 18, UIFactory.Parchment, TextAnchor.MiddleCenter);
+            UIFactory.Place(w.Key.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            w.Key.fontStyle = FontStyle.Bold;
             w.State = UIFactory.Label(r, "State", "", 22, UIFactory.Parchment, TextAnchor.MiddleCenter);
             UIFactory.Place(w.State.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             w.State.fontStyle = FontStyle.Bold;
@@ -372,6 +425,10 @@ namespace DungeonRush.UI
 
             Health h = player.Health;
             float target = h.Normalized;
+            if (lastPlayerHp >= 0f && h.Current < lastPlayerHp - 0.5f) hitVignetteAlpha = 0.55f;
+            lastPlayerHp = h.Current;
+            hitVignetteAlpha = Mathf.MoveTowards(hitVignetteAlpha, 0f, Time.unscaledDeltaTime * 1.4f);
+
             displayedHp = Mathf.MoveTowards(displayedHp, target, Time.unscaledDeltaTime * (displayedHp > target ? 0.6f : 3f));
             hpFill.fillAmount = Mathf.MoveTowards(hpFill.fillAmount, target, Time.unscaledDeltaTime * 4f);
             hpLag.fillAmount = Mathf.Max(displayedHp, hpFill.fillAmount);
@@ -383,11 +440,18 @@ namespace DungeonRush.UI
             emblemIcon.color = Color.Lerp(EmberOrange, new Color(1f, 0.25f, 0.15f), target < 0.3f ? 0.6f : 0f);
             emblemGlow.color = new Color(1f, 0.5f, 0.15f, 0.35f + beat * 0.45f);
 
+            if (dangerVignette != null)
+            {
+                float lowHpAlpha = target < 0.3f && !player.IsDead ? (0.18f + beat * 0.28f) * (1f - target / 0.3f) : 0f;
+                dangerVignette.color = new Color(0.75f, 0.05f, 0.04f, Mathf.Max(lowHpAlpha, hitVignetteAlpha));
+            }
+
             if (stamina != null)
             {
                 staminaFill.fillAmount = Mathf.MoveTowards(staminaFill.fillAmount, stamina.Normalized, Time.unscaledDeltaTime * 4f);
                 bool flash = Time.unscaledTime < HudMessages.StaminaFlashUntil;
                 staminaFill.color = flash ? new Color(1f, 0.3f, 0.2f) : StaminaGreen;
+                if (staminaFrame != null) staminaFrame.color = flash ? new Color(1f, 0.35f, 0.2f) : UIFactory.FrameGold;
             }
 
             if (flask != null)
@@ -403,6 +467,14 @@ namespace DungeonRush.UI
             }
 
             int embers = GameSession.Embers;
+            if (lastRawEmbers >= 0 && embers > lastRawEmbers)
+            {
+                float elapsedGain = Time.unscaledTime - emberGainAt;
+                emberGainAccum = elapsedGain < 1.1f ? emberGainAccum + (embers - lastRawEmbers) : (embers - lastRawEmbers);
+                emberGainAt = Time.unscaledTime;
+            }
+            lastRawEmbers = embers;
+
             if (shownEmbers < 0) emberCountF = embers;
             emberCountF = Mathf.MoveTowards(emberCountF, embers, Time.unscaledDeltaTime * Mathf.Max(20f, Mathf.Abs(embers - emberCountF) * 4f));
             int display = Mathf.RoundToInt(emberCountF);
@@ -413,16 +485,43 @@ namespace DungeonRush.UI
             emberGlow.color = new Color(1f, 0.65f, 0.2f, 0.25f + 0.15f * Mathf.Sin(Time.unscaledTime * 3f) + pop * 0.6f);
             emberText.rectTransform.localScale = Vector3.one * (1f + pop * 0.12f);
 
+            if (emberGainText != null)
+            {
+                float gt = (Time.unscaledTime - emberGainAt) / 1.1f;
+                if (gt >= 0f && gt < 1f && emberGainAccum > 0)
+                {
+                    emberGainText.text = $"+{emberGainAccum}";
+                    emberGainText.color = new Color(1f, 0.88f, 0.45f, 1f - gt * gt);
+                    emberGainText.rectTransform.anchoredPosition = new Vector2(156f, gt * 22f);
+                }
+                else emberGainText.text = "";
+            }
+
+            if (boonBadge != null)
+            {
+                Boon activeBoon = player.Stats != null ? player.Stats.ActiveBoon : Boon.None;
+                boonBadge.SetActive(activeBoon != Boon.None);
+                if (activeBoon != Boon.None)
+                {
+                    boonText.text = activeBoon == Boon.BurningBlade ? "Burning Blade"
+                        : activeBoon == Boon.SwiftShadow ? "Swift Shadow" : "Iron Lungs";
+                }
+            }
+
             for (int i = 0; i < 3; i++)
             {
                 var w = (WeaponType)i;
                 bool owned = WeaponSwitcher.Owns(w);
                 bool current = switcher != null && switcher.Current == w;
-                float s = Mathf.MoveTowards(slotRoots[i].localScale.x, current ? 1.12f : 1f, Time.unscaledDeltaTime * 1.5f);
+                float s = Mathf.MoveTowards(slotRoots[i].localScale.x, current ? 1.12f : 1f, Time.unscaledDeltaTime * 1.8f);
                 slotRoots[i].localScale = new Vector3(s, s, 1f);
+                Vector2 slotPos = slotRoots[i].anchoredPosition;
+                slotPos.y = Mathf.MoveTowards(slotPos.y, current ? 66f : 58f, Time.unscaledDeltaTime * 60f);
+                slotRoots[i].anchoredPosition = slotPos;
+                if (slotGlows[i] != null) slotGlows[i].color = new Color(1f, 0.68f, 0.22f, current ? 0.42f + 0.12f * Mathf.Sin(Time.unscaledTime * 3f) : 0f);
                 if (slotFrames[i] != null) slotFrames[i].color = current ? UIFactory.Gold : UIFactory.FrameDim;
-                slotIcons[i].color = !owned ? new Color(0.4f, 0.4f, 0.4f, 0.35f) : current ? new Color(1f, 0.85f, 0.55f) : UIFactory.Parchment;
-                slotLabels[i].text = owned ? (current ? "> " : "") + (w == WeaponType.Sword ? "Sword" : w == WeaponType.Bow ? "Bow" : "Staff") : "—";
+                slotIcons[i].color = !owned ? new Color(0.4f, 0.4f, 0.4f, 0.35f) : current ? new Color(1f, 0.88f, 0.58f) : UIFactory.Parchment;
+                slotLabels[i].text = owned ? (w == WeaponType.Sword ? "Sword" : w == WeaponType.Bow ? "Bow" : "Staff") : "—";
                 slotLabels[i].color = owned ? (current ? UIFactory.Gold : UIFactory.Parchment) : new Color(0.55f, 0.55f, 0.55f);
             }
 
@@ -431,7 +530,7 @@ namespace DungeonRush.UI
             UpdateAbility(parryWidget, d != null && d.sparkParry && abilities != null, abilities != null ? abilities.ParryCooldownNormalized : 0f, abilities != null ? abilities.ParryCooldownNormalized * abilities.parryCooldown : 0f);
             UpdateAbility(novaWidget, staff != null && WeaponSwitcher.Owns(WeaponType.Staff), staff != null ? staff.NovaCooldownNormalized : 0f, staff != null ? staff.NovaCooldownNormalized * staff.novaCooldown : 0f);
             float x = 420f;
-            foreach (AbilityWidget aw in new[] { dashWidget, parryWidget, novaWidget })
+            foreach (AbilityWidget aw in abilityWidgets)
                 if (aw.Root.activeSelf) { ((RectTransform)aw.Root.transform).anchoredPosition = new Vector2(x, 58f); x += 92f; }
 
             bool charging = bow != null && bow.IsCharging;
@@ -442,6 +541,11 @@ namespace DungeonRush.UI
                 chargeFill.color = bow.Charge01 >= 1f ? Color.white : UIFactory.Gold;
             }
 
+            if (actLabel != null)
+            {
+                GameManager gm = GameManager.Instance;
+                actLabel.text = gm != null && !string.IsNullOrEmpty(gm.actTitle) ? gm.actTitle : "";
+            }
             timerText.text = GameSettings.ShowTimer && d != null ? GameSettings.FormatTime(d.playTime) : "";
 
             int remaining = 0;
@@ -470,6 +574,25 @@ namespace DungeonRush.UI
             bossLag.fillAmount = Mathf.Max(displayedBoss, target);
             bossName.text = b.bossName;
             bossPhase.text = b.PhaseLabel;
+
+            ForgemasterBoss fm = b as ForgemasterBoss;
+            bool showHeat = fm != null;
+            if (bossHeatGroup != null) bossHeatGroup.SetActive(showHeat);
+            if (showHeat && bossHeatFill != null)
+            {
+                float heat = fm.Vulnerable ? 1f : Mathf.Clamp01(fm.Heat01);
+                bossHeatFill.fillAmount = heat;
+                if (fm.Vulnerable)
+                {
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 14f);
+                    bossHeatFill.color = Color.Lerp(new Color(1f, 0.72f, 0.25f), Color.white, pulse * 0.7f);
+                }
+                else
+                {
+                    bossHeatFill.color = Color.Lerp(new Color(1f, 0.62f, 0.15f), new Color(1f, 0.2f, 0.05f), heat);
+                }
+            }
+            bossPhase.rectTransform.anchoredPosition = new Vector2(0f, showHeat ? -28f : -6f);
         }
 
         private void UpdateEnemyBars()
@@ -574,7 +697,7 @@ namespace DungeonRush.UI
             if (hint)
             {
                 hintText.text = HudMessages.HintText;
-                hintPanel.rectTransform.anchoredPosition = new Vector2(0f, bossGroup != null && bossGroup.activeSelf ? -138f : -90f);
+                hintPanel.rectTransform.anchoredPosition = new Vector2(0f, bossGroup != null && bossGroup.activeSelf ? -198f : -90f);
             }
 
             float bt = Time.unscaledTime - HudMessages.BannerStart;
@@ -600,10 +723,11 @@ namespace DungeonRush.UI
             UIFactory.AddFrame(panel.transform, UIFactory.FrameGold);
             dialoguePanel = panel.gameObject;
             Image plate = UIFactory.FramedPanel(panel.transform, "NamePlate", new Color(0.1f, 0.07f, 0.05f, 0.97f), UIFactory.FrameGold,
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(360f, 50f));
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(390f, 52f));
 
+            dialogueGem = UIFactory.Icon(plate.transform, "Gem", Icons.Diamond, UIFactory.Gold, new Vector2(0f, 0.5f), new Vector2(26f, 0f), 20f);
             dialogueSpeaker = UIFactory.Title(plate.transform, "Speaker", "", 28, UIFactory.Gold, TextAnchor.MiddleCenter);
-            UIFactory.Place(dialogueSpeaker.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-20f, 0f));
+            UIFactory.Place(dialogueSpeaker.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(12f, 0f), new Vector2(-40f, 0f));
 
             dialogueBody = UIFactory.Label(panel.transform, "Body", "", 30, UIFactory.Parchment, TextAnchor.UpperLeft);
             UIFactory.Place(dialogueBody.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(0f, -16f), new Vector2(-80f, -76f));
@@ -658,8 +782,10 @@ namespace DungeonRush.UI
             dialoguePanel.SetActive(true);
             Line line = currentDialogue.Lines[lineIndex];
             string speaker = Lore.Name(line.Speaker);
+            Color speakerCol = Lore.Colour(line.Speaker);
             dialogueSpeaker.text = speaker;
-            dialogueSpeaker.color = Lore.Colour(line.Speaker);
+            dialogueSpeaker.color = speakerCol;
+            if (dialogueGem != null) dialogueGem.color = speakerCol;
             dialogueBody.fontStyle = line.Speaker == Lore.Speaker.Narrator ? FontStyle.Italic : FontStyle.Normal;
 
             float elapsed = Time.unscaledTime - lineStart;
@@ -671,7 +797,10 @@ namespace DungeonRush.UI
             bool advance;
             if (currentDialogue.Modal)
             {
-                dialogueContinue.text = complete ? "[E] Continue" : "";
+                dialogueContinue.text = complete ? "[E] Continue  ▸" : "";
+                Color cc = dialogueContinue.color;
+                cc.a = complete ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3.5f)) : 0f;
+                dialogueContinue.color = cc;
                 advance = AdvancePressed();
                 if (advance && !complete) { lineStart = -100f; return; }
             }
@@ -791,18 +920,30 @@ namespace DungeonRush.UI
 
         private void BuildPauseMenu()
         {
-            Image w = Scrimmed("Pause", new Vector2(640f, 720f), "Paused");
-            VerticalLayoutGroup col = UIFactory.Column(w.transform, "Buttons", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(420f, 560f), 16f);
-            UIFactory.Button(col.transform, "Resume", CloseTop, new Vector2(420f, 66f));
-            UIFactory.Button(col.transform, "Settings", () => OpenModal(SettingsPanel.Build(root, CloseTop), true), new Vector2(420f, 66f));
-            UIFactory.Button(col.transform, "Codex", BuildCodex, new Vector2(420f, 66f));
-            UIFactory.Button(col.transform, "Controls", BuildControls, new Vector2(420f, 66f));
+            Image w = Scrimmed("Pause", new Vector2(680f, 800f), "Paused");
+
+            // Compact Run-Stats strip under the Pause title.
+            SaveData d = GameSession.Data;
+            string actShort = GameManager.Instance != null && !string.IsNullOrEmpty(GameManager.Instance.actTitle) ? GameManager.Instance.actTitle : "Dungeon Rush";
+            string statsLine = d != null
+                ? $"{actShort}\n{d.embers} Embers   ·   {GameSettings.FormatTime(d.playTime)}   ·   {d.deaths} Falls   ·   Notes {d.notes.Count}/{Lore.Notes.Length}"
+                : actShort;
+            Image statsCard = UIFactory.FramedPanel(w.transform, "RunStats", new Color(0.08f, 0.06f, 0.06f, 0.92f), UIFactory.FrameDim,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(560f, 76f));
+            Text statsText = UIFactory.Label(statsCard.transform, "Stats", statsLine, 21, UIFactory.Parchment, TextAnchor.MiddleCenter);
+            UIFactory.Place(statsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-24f, -10f));
+
+            VerticalLayoutGroup col = UIFactory.Column(w.transform, "Buttons", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(440f, 540f), 15f);
+            UIFactory.Button(col.transform, "Resume", CloseTop, new Vector2(440f, 66f));
+            UIFactory.Button(col.transform, "Settings", () => OpenModal(SettingsPanel.Build(root, CloseTop), true), new Vector2(440f, 66f));
+            UIFactory.Button(col.transform, "Codex", BuildCodex, new Vector2(440f, 66f));
+            UIFactory.Button(col.transform, "Controls", BuildControls, new Vector2(440f, 66f));
             UIFactory.Button(col.transform, "Save and quit to menu", () =>
             {
                 GameSession.Save();
                 CloseAll();
                 SceneFlow.Load(SceneNames.MainMenu);
-            }, new Vector2(420f, 66f));
+            }, new Vector2(440f, 66f));
             UIFactory.Button(col.transform, "Save and quit game", () =>
             {
                 GameSession.Save();
