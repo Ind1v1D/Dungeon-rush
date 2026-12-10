@@ -91,9 +91,11 @@ namespace DungeonRush.Combat
                     p.radius = 0.45f;
                     p.lifetime = 7f;
                     p.homing = 40f;
-                    p.trailColor = new Color(0.7f, 0.4f, 1f);
-                    body = Visual(go, PrimitiveType.Sphere, Vector3.one * 0.7f, GameAssets.Mat("Orb", new Color(0.6f, 0.3f, 1f), 4f));
-                    AddLight(go, new Color(0.6f, 0.3f, 1f), 4f);
+                    p.trailColor = new Color(0.75f, 0.42f, 1f);
+                    body = Visual(go, PrimitiveType.Sphere, Vector3.one * 0.72f, GameAssets.Mat("Orb", new Color(0.65f, 0.32f, 1f), 4.5f));
+                    body.AddComponent<FireballPulse>();
+                    FireFx.AttachStormOrbTrail(go, 1.15f);
+                    AddLight(go, new Color(0.72f, 0.38f, 1f), 5.5f).gameObject.AddComponent<LightFlicker>();
                     break;
             }
             return p;
@@ -188,8 +190,8 @@ namespace DungeonRush.Combat
             if (done) return;
             transform.position = pos + direction * step;
             transform.rotation = Quaternion.LookRotation(direction);
-            bool fiery = Kind == Style.Fireball || Kind == Style.EnemyFire;
-            if (!fiery && Random.value < 0.6f) Vfx.Puff(transform.position, trailColor, radius * 0.6f, 0.25f);
+            bool hasRichTrail = Kind == Style.Fireball || Kind == Style.EnemyFire || Kind == Style.StormOrb;
+            if (!hasRichTrail && Random.value < 0.6f) Vfx.Puff(transform.position, trailColor, radius * 0.6f, 0.25f);
         }
 
         /// <summary>Spark Parry: flips team, doubles damage, flies back at the one who threw it.</summary>
@@ -212,7 +214,8 @@ namespace DungeonRush.Combat
             trailColor = new Color(1f, 0.9f, 0.5f);
             if (playFeedback)
             {
-                Vfx.Burst(transform.position, trailColor, 20, 7f);
+                Vfx.Burst(transform.position, trailColor, 24, 7.5f, 0.18f, 0.45f);
+                FireFx.ShockwaveRing(transform.position, 0.3f, 2.6f, 0.28f, trailColor, 0.35f);
                 AudioManager.Play(Sfx.Parry);
             }
         }
@@ -232,7 +235,13 @@ namespace DungeonRush.Combat
             }
             else if (impact && Kind == Style.EnemyFire)
             {
-                FireFx.Explosion(point, 0.6f, trailColor);
+                FireFx.Explosion(point, 0.65f, trailColor);
+            }
+            else if (impact && Kind == Style.StormOrb)
+            {
+                Color c = Reflected ? new Color(1f, 0.88f, 0.4f) : new Color(0.72f, 0.38f, 1f);
+                FireFx.Explosion(point, Reflected ? 1.4f : 0.95f, c);
+                FireFx.ShockwaveRing(point, 0.3f, Reflected ? 3.5f : 2.2f, 0.32f, c, 0.35f);
             }
             else if (impact)
             {

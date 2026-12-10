@@ -19,6 +19,7 @@ namespace DungeonRush.World
         public string persistentId;
         public Light flameLight;
         public GameObject flame;
+        [NonSerialized] public float externalIntensityScale = 1f;
 
         public bool Lit { get; private set; }
         public event Action<Brazier> OnLit;
@@ -89,7 +90,7 @@ namespace DungeonRush.World
             {
                 float slow = Mathf.PerlinNoise(Time.time * 1.5f, transform.position.x);
                 float fast = Mathf.PerlinNoise(Time.time * 10f, transform.position.z);
-                flameLight.intensity = baseIntensity * (0.75f + slow * 0.25f + fast * 0.2f + flare);
+                flameLight.intensity = baseIntensity * externalIntensityScale * (0.75f + slow * 0.25f + fast * 0.2f + flare);
             }
         }
 

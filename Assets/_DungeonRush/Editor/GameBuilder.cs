@@ -566,23 +566,6 @@ namespace DungeonRush.EditorTools
                 }
                 PointLight(vat, new Vector3(0f, 2f, 0f), Palette.Lava, 7f, 2.5f);
             }
-            Transform cage = Group("CageRibs", props, new Vector3(0f, 0f, 158f));
-            if (KN.Available && KK.Available)
-            {
-                Material forgedGold = Mat("ForgedGold", new Color(0.85f, 0.62f, 0.22f), 0.2f, 0.65f);
-                for (int i = 0; i < 5; i++)
-                {
-                    float x = -4f + i * 2f;
-                    GameObject rib = KN.Place("Graveyard/iron-fence-bar.glb", cage, new Vector3(x, 0f, 0f), 0f, 3.1f, true, i % 2 == 0 ? forgedGold : KN.Iron, true);
-                    if (rib != null) rib.transform.localRotation = Quaternion.Euler(0f, 0f, (i - 2) * 6f);
-                }
-                KKBuild.Prop(cage, KK.D("rubble_half"), new Vector3(-4.6f, 0f, 0.5f), 20f, 0.8f, false);
-                KKBuild.Prop(cage, KK.D("rubble_half"), new Vector3(4.6f, 0f, -0.4f), 190f, 0.8f, false);
-            }
-            else
-            {
-                for (int i = 0; i < 5; i++) Prim(PrimitiveType.Cube, "Rib", new Vector3(-4f + i * 2f, 1.5f, 0f), new Vector3(0.3f, 3f, 0.3f), Gold, cage, true, new Vector3(0f, 0f, (i - 2) * 8f));
-            }
             Note(props, new Vector3(9.5f, 0f, 143f), "n_smith_order");
             Transform echoD = Group("Echo_Smelter", props);
             GameObject gOrrin = FrozenPerson(echoD, new Vector3(-1.2f, 0.5f, 152f), 90f, "echo_orrin", 1.35f, Ghost, false, 0f);
@@ -1094,7 +1077,7 @@ namespace DungeonRush.EditorTools
             foreach (float sx in new[] { -1.95f, 1.95f })
                 KKBuild.Pillar(stairs, new Vector3(sx, 0f, -0.15f), 3.1f, 0.85f);
 
-            KN.PlaceBox(KN.KayKit(KK.D("stairs_walled")), stairs, new Vector3(0f, -2.25f, 1.55f), 180f, new Vector3(3.4f, 2.25f, 3.2f), m);
+            KN.PlaceBox(KN.KayKit(KK.D("stairs_walled")), stairs, new Vector3(0f, -2.25f, 1.55f), 0f, new Vector3(3.4f, 2.25f, 3.2f), m);
 
             // Low KayKit stone side barriers framing the stairwell opening.
             foreach (float sx in new[] { -1.85f, 1.85f })
